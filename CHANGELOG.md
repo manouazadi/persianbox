@@ -15,6 +15,14 @@ feature; SLOOP's own history is in [its repository](https://github.com/isod89/sl
 
 ## Unreleased
 
+### PersianBox 1.0.0
+- Added 76-scale microtonal catalog (`WEST`, `PERS`, `TURK` 53-TET Holdrian commas, `ARAB` 24-TET quarter-tones) with live `TRAD / 24TET / 12TET` tuning (`P_TMODE`).
+- Added `ORIENT` chromatic microtonal keyboard mode, black-key Eastern performance controls (*koron* −50¢, *sori* +50¢, *Dem* drone latch, *Shahid* shift, octave pedal), and `SEL` + black-key bank jumping.
+- Added 6 new modal chord voicings (`DEM`, `QUARTL`, `QUINTL`, `JINS`, `MAQAM`, `ANDAL`), `HF_DEM` / `HF_SHAHID` harmony modes, 8 modal progression presets, and 8 odd-meter *Usul / Iqa' / Reng* drum generators.
+- Added zero-extra-RAM `PM_BOW` & `PM_REED` physical models, microtonal `PM_SYMP` tunings, 16th-c.-to-modern presets across `PHYS`, `FM6`, `ANALOG`, and `VOICE`, 3 Middle Eastern drum kits (`PERSIAN`, `OTTOMAN`, `ARABIC`), and a compact 119 KB CC0 Middle Eastern ROM sample pack (`gen_persian_samples.py`).
+- Added 4 Persian LCD/LED palettes (`ISFAHAN` default, `SHIRAZ`, `PERSEPOLIS`, `SAFAVID`), procedural *Shamseh / Girih* Iwan arch boot splash, 6 palette-aware Persian visualiser modes, and Persian web UI theming.
+- Updated USB MIDI name to `PersianBox FM-1` and package identity to `FM-1_73770` (loader `ota-FM-1_900` unchanged for safe updates).
+
 - **Fixed: the web editor could not connect ("short reply").** The FM-1 cut every reply to the editor at 600 bytes, and
   the list of OBERVAVE's 70 preset names is 704 bytes. The editor stopped while it read the list, before the
   version or anything else showed. The FM-1 now sends replies up to 1024 bytes. The editor also connects to 1.9.10:

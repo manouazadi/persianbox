@@ -198,7 +198,69 @@ KFM = dict(
     CLAVE=S("fm", 2300, 0, 5, 0, 40, 100),
 )
 
+KPERSIAN = kit(K808,
+    KICK=S("sine", 74, 14, 24, 6, 260, 124, t2=1.58, t2lev=36, click=38, src="white", nlev=40, ndec=12, filt=("lp", 2600, .2)),      # Tombak Tom
+    KICK2=S("sine", 62, 10, 32, 10, 340, 124, t2=2.05, t2lev=30, click=20, src="metal", nlev=22, ndec=80, filt=("bp", 4200, .35)),    # Daf Dum
+    SNARE=S("tri", 340, 6, 10, 0, 64, 104, t2=1.75, t2lev=46, click=42, src="white", nlev=86, ndec=48, filt=("bp", 2800, .35)),      # Tombak Bak
+    SNARE2=S("tri", 265, 5, 14, 0, 95, 98, t2=1.62, t2lev=40, click=34, src="white", nlev=72, ndec=66, filt=("bp", 2100, .3)),       # Daf Tak
+    CLAP=S("tri", 760, 4, 8, 0, 38, 72, click=52, src="clap", nlev=118, ndec=110, filt=("bp", 1900, .4), hpf=1100),                   # Pelang / Snap
+    CHH=S(src="metal", nlev=96, ndec=32, filt=("bp", 6800, .55), hpf=4800),                                                           # Zang closed
+    OHH=S(src="metal", nlev=104, ndec=220, filt=("bp", 5800, .5), hpf=3900),                                                          # Zang open
+    TOMLO=S("sine", 92, 8, 22, 4, 210, 114, t2=1.52, t2lev=32, click=24),                                                             # Dayereh Lo
+    TOMHI=S("sine", 168, 8, 16, 0, 140, 110, t2=1.55, t2lev=28, click=28),                                                            # Dayereh Hi
+    CRASH=S(src="cym", nlev=108, ndec=420, filt=("bp", 4800, .35), hpf=2600),                                                         # Brass Zil
+    RIDE=S("bell", 1840, 0, 4, 10, 280, 96, t2=2.01, t2lev=44, filt=("bp", 3800, .45, "all")),                                        # Copper Bowl
+    SHAKER=S(src="metal", nlev=92, ndec=115, filt=("bp", 5200, .4), hpf=3400),                                                        # Daf Zanjir
+    CONGA=S("sine", 142, 6, 18, 0, 180, 112, src="white", nlev=42, ndec=56, filt=("bp", 1200, .35)),                                  # Tombak Riz
+    RIM=S("tri", 1120, 4, 6, 0, 26, 98, t2=1.59, t2lev=44, click=48),                                                                 # Ka / Edge
+    COWBELL=S("bell", 920, 0, 4, 0, 120, 92, filt=("bp", 2800, .55, "all")),                                                          # Qashoqak alt
+    CLAVE=S("sine", 2380, 0, 2, 0, 20, 106, t2=1.44, t2lev=46),                                                                       # Qashoqak spoons
+)
+
+KOTTOMAN = kit(K808,
+    KICK=S("sine", 68, 10, 30, 8, 360, 124, t2=1.48, t2lev=34, click=34, src="white", nlev=48, ndec=18, filt=("lp", 1800, .2)),       # Davul Dum
+    KICK2=S("sine", 128, 12, 22, 6, 260, 122, t2=1.52, t2lev=38, click=30),                                                           # Kudum Dum
+    SNARE=S("tri", 240, 8, 12, 0, 92, 102, t2=1.64, t2lev=42, click=44, src="white", nlev=98, ndec=82, filt=("bp", 2400, .3)),        # Bendir Snare
+    SNARE2=S("tri", 385, 6, 8, 0, 58, 98, t2=1.72, t2lev=38, click=38, src="white", nlev=76, ndec=44, filt=("bp", 3100, .35)),        # Kudum Tek
+    CLAP=S("tri", 540, 4, 8, 0, 44, 76, click=48, src="clap", nlev=112, ndec=120, filt=("bp", 1600, .35), hpf=900),                   # Davul Switch
+    CHH=S(src="cym", nlev=94, ndec=38, filt=("bp", 5600, .45), hpf=3800),                                                             # Mehter Zil cl
+    OHH=S(src="cym", nlev=106, ndec=300, filt=("bp", 4800, .4), hpf=3000),                                                            # Mehter Zil op
+    TOMLO=S("sine", 112, 10, 22, 4, 240, 118, t2=1.55, t2lev=34, click=28),                                                           # Naqqara Lo
+    TOMHI=S("sine", 198, 10, 16, 0, 170, 114, t2=1.58, t2lev=30, click=30),                                                           # Naqqara Hi
+    CRASH=S(src="cym", nlev=116, ndec=520, filt=("bp", 3800, .3), hpf=2100),                                                          # Court Zil
+    RIDE=S("bell", 1460, 0, 4, 14, 340, 96, t2=2.04, t2lev=42, filt=("bp", 3100, .45, "all")),                                        # Cevgen Bell
+    SHAKER=S(src="metal", nlev=90, ndec=96, filt=("bp", 6200, .45), hpf=4000),                                                        # Def Jingle
+    CONGA=S("sine", 118, 6, 20, 4, 220, 116, src="white", nlev=54, ndec=92, filt=("bp", 920, .3)),                                    # Bendir Dum
+    RIM=S("tri", 980, 4, 6, 0, 28, 96, t2=1.62, t2lev=42, click=46),                                                                  # Davul Rim
+    COWBELL=S("bell", 740, 0, 4, 0, 150, 94, filt=("bp", 2200, .5, "all")),                                                           # Bronze Bell
+    CLAVE=S("sine", 2120, 0, 2, 0, 22, 106, t2=1.48, t2lev=42),                                                                       # Kasik Spoons
+)
+
+KARABIC = kit(K808,
+    KICK=S("sine", 82, 16, 22, 6, 250, 124, t2=1.62, t2lev=36, click=44, src="white", nlev=46, ndec=10, filt=("lp", 2900, .2)),       # Darbuka Dum
+    KICK2=S("sine", 66, 10, 28, 8, 320, 122, t2=1.88, t2lev=26, click=22),                                                            # Mizhar Dum
+    SNARE=S("tri", 410, 8, 9, 0, 56, 108, t2=1.68, t2lev=48, click=48, src="white", nlev=92, ndec=40, filt=("bp", 3400, .4)),         # Darbuka Tak
+    SNARE2=S("tri", 310, 6, 10, 0, 66, 100, t2=1.74, t2lev=38, click=38, src="white", nlev=80, ndec=52, filt=("bp", 2600, .35)),      # Riq Tak
+    CLAP=S("tri", 820, 6, 7, 0, 34, 82, click=56, src="clap", nlev=122, ndec=95, filt=("bp", 2200, .45), hpf=1200),                   # Darbuka Slap
+    CHH=S(src="metal", nlev=98, ndec=28, filt=("bp", 7800, .55), hpf=5400),                                                           # Sagat cl
+    OHH=S(src="metal", nlev=108, ndec=240, filt=("bp", 6800, .5), hpf=4400),                                                          # Sagat op
+    TOMLO=S("sine", 104, 10, 20, 4, 190, 114, t2=1.50, t2lev=28, click=26),                                                           # Tabla Baladi
+    TOMHI=S("sine", 218, 10, 14, 0, 125, 108, t2=1.54, t2lev=28, click=30),                                                           # Darbuka Pop
+    CRASH=S(src="cym", nlev=106, ndec=380, filt=("bp", 5400, .35), hpf=3200),                                                         # Riq Crash
+    RIDE=S("bell", 2240, 0, 4, 8, 220, 96, t2=1.96, t2lev=42, filt=("bp", 4400, .5, "all")),                                          # Brass Zill
+    SHAKER=S(src="metal", nlev=96, ndec=88, filt=("bp", 7200, .45), hpf=4800),                                                        # Riq Shake
+    CONGA=S("sine", 126, 6, 18, 0, 165, 112, src="white", nlev=48, ndec=42, filt=("bp", 1500, .35)),                                 # Tar Frame
+    RIM=S("tri", 1260, 4, 5, 0, 22, 100, t2=1.56, t2lev=46, click=52),                                                                # Darbuka Ka
+    COWBELL=S("bell", 1080, 0, 4, 0, 110, 92, filt=("bp", 3200, .55, "all")),                                                         # Brass Cup
+    CLAVE=S("sine", 2560, 0, 2, 0, 18, 104, t2=1.42, t2lev=44),                                                                       # Wood Click
+)
+
 KITS = [
+    # -- PersianBox Middle Eastern kits (default = PERSIAN)
+    ("PERSIAN", "TOMBAK/DAF", 0, KPERSIAN),
+    ("OTTOMAN", "KUDUM/ZILS", 0, KOTTOMAN),
+    ("ARABIC", "DARB/RIQ", 0, KARABIC),
+
     # -- the machines
     ("808", "HIP HOP", 0, K808),
     ("909", "HOUSE", 0, K909),
@@ -249,14 +311,6 @@ KITS = [
         KICK=dict(decay=380, drive=30, hold=18),
         OHH=dict(ndec=320, nlev=112), CLAP=dict(nlev=126, ndec=340),
         SHAKER=dict(ndec=70, nlev=98))),
-    ("D.HOUSE", "DEEP HOUSE", 0, kit(K909,
-        KICK=S("sine", 50, 22, 26, 20, 460, 124, click=36, drive=18, filt=("lp", 3000, .1, "all")),
-        SNARE=dict(ndec=180, filt=("bp", 2200, .3), click=16, tlev=80),
-        CLAP=dict(nlev=118, ndec=420, filt=("bp", 1100, .4)),
-        CHH=dict(ndec=48, filt=("bp", 7500, .45), hpf=6200, nlev=100),
-        OHH=dict(ndec=300, filt=("bp", 7200, .45), hpf=6000, nlev=100),
-        SHAKER=dict(ndec=80, nlev=100, filt=("bp", 6000, .3)),
-        RIM=dict(filt=("bp", 2200, .5, "all")))),
     ("TECHNO", "TECHNO", 0, kit(K909,
         KICK=S("sine", 50, 28, 22, 18, 420, 124, click=70, drive=96, src="white", nlev=50, ndec=8,
                filt=("lp", 4000, .2)),
@@ -264,27 +318,11 @@ KITS = [
         CHH=dict(ndec=34, filt=("hp", 9500, .3), hpf=9000), OHH=dict(ndec=280, filt=("hp", 9000, .3)),
         RIDE=dict(nlev=100, ndec=900), RIM=dict(drive=40),
         CLAP=dict(ndec=210, filt=("bp", 1900, .45)))),
-    ("MINIMAL", "MINIMAL", 0, kit(K808,
-        KICK=S("sine", 58, 18, 12, 6, 160, 124, click=44, drive=12),
-        KICK2=S("sine", 52, 10, 14, 8, 240, 124, click=30),
-        SNARE=S("tri", 1100, 0, 5, 0, 18, 90, 1.5, 50, 40, "white", 60, 0, 25, ("hp", 3000, .3)),
-        CLAP=dict(ndec=90), CHH=dict(ndec=18, filt=("hp", 10000, .3), hpf=9500), OHH=dict(ndec=120),
-        CONGA=dict(decay=90, hz=420), RIM=dict(decay=12))),
     ("ELECTRO", "ELECTRO", 0, kit(K808,
         KICK=S("sine", 52, 24, 70, 10, 520, 124, click=40, drive=24),
         SNARE=dict(ndec=120, filt=("hp", 2000, .2), click=36),
         TOMLO=S("fm", 130, 30, 120, 8, 240, 112), TOMHI=S("fm", 220, 30, 120, 8, 200, 110),
         CHH=K606["CHH"], OHH=K606["OHH"])),
-    ("DISCO", "DISCO", 0, kit(K909,
-        KICK=dict(decay=260, drive=20),
-        OHH=dict(ndec=520, nlev=114),
-        TOMLO=S("sine", 120, 24, 300, 10, 600, 118, 1.5, 30), TOMHI=S("sine", 180, 24, 300, 10, 520, 116, 1.5, 30))),
-    ("GARAGE", "UK GARAGE", 0, kit(K909,
-        KICK=S("sine", 54, 26, 20, 10, 260, 124, click=60, drive=40),
-        SNARE=S("tri", 240, 8, 10, 0, 80, 88, 1.6, 60, 50, "white", 112, 4, 120, ("hp", 2200, .25), drive=24),
-        SNARE2=S("tri", 280, 6, 8, 0, 50, 84, 1.5, 50, 50, "white", 100, 0, 80, ("bp", 6000, .4)),
-        CHH=dict(ndec=36, filt=("hp", 9500, .3)), SHAKER=dict(ndec=60, nlev=100),
-        RIM=dict(hz=2100, decay=24))),
     ("JUNGLE", "DRUM & BASS", 0, kit(K909,
         KICK=S("sine", 58, 16, 18, 6, 200, 124, click=56, drive=50),
         SNARE=S("tri", 260, 9, 10, 4, 100, 94, 1.6, 70, 50, "white", 114, 6, 170, ("hp", 1500, .25), drive=40),
@@ -333,20 +371,11 @@ KITS = [
         TOMHI=S("sine", 130, 18, 160, 14, 520, 118, 1.5, 40, 24, "white", 24, 0, 50, ("lp", 3000, .1)))),
     ("CHIP", "CHIPTUNE", 0x04, KCHIP),
     ("ARCADE", "VIDEO GAME", 0x02, KFM),
-    ("GLITCH", "GLITCH", 0x25, kit(KFM,
-        KICK=dict(decay=120, bt=12), SNARE=S(None, src="chip", nlev=112, ndec=70, chip=1300),
-        CHH=S(None, src="chip", nlev=100, ndec=15, chip=13000), OHH=S(None, src="chip", nlev=96, ndec=90, chip=11500),
-        CLAP=dict(ndec=80), TOMLO=dict(bt=40, decay=120), TOMHI=dict(bt=40, decay=100))),
     ("INDUSTR", "INDUSTRIAL", 0x02, kit(K909,
         KICK=dict(drive=127, decay=380, click=90), SNARE=dict(drive=110, ndec=260),
         CLAP=dict(nlev=127, ndec=280), CHH=dict(src="metal", ndec=60), OHH=dict(src="metal", ndec=500),
         TOMLO=S("fm", 90, 24, 200, 10, 400, 118, drive=100), TOMHI=S("fm", 140, 24, 200, 10, 340, 116, drive=100),
         CRASH=dict(src="metal", ndec=2200, nlev=118))),
-    ("HYPER", "HYPERPOP", 0, kit(K909,
-        KICK=S("sine", 54, 40, 20, 10, 380, 124, click=90, drive=110),
-        SNARE=S("tri", 300, 10, 10, 0, 90, 100, 1.6, 60, 60, "white", 122, 6, 180, ("hp", 2000, .3), drive=80),
-        CLAP=dict(nlev=127, ndec=240, hpf=1300),
-        CHH=dict(filt=("hp", 10000, .3), ndec=30), OHH=dict(filt=("hp", 9500, .3)))),
     ("AMBIENT", "AMBIENT", 0, kit(K808,
         KICK=S("sine", 48, 8, 40, 10, 900, 104, filt=("lp", 700, .1, "all")),
         SNARE=dict(filt=("lp", 3500, .2), ndec=420, nlev=70, tlev=60, click=0),

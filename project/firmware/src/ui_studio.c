@@ -655,7 +655,7 @@ UI_SMALL static void gen_key(uint32_t k)
     g = dg_make(TSEL, keys | 1u << w, (uint32_t)TSEL->cp_seed);
     fm1_irq_on();
     sync_reload = 1;
-    ui_say("BEAT ", DG_NAME[(g - 1u) % DG_COUNT]);
+    ui_say("BEAT ", dg_is_east_kit(TSEL) ? DGE_NAME[(g - 1u) % DGE_COUNT] : DG_NAME[(g - 1u) % DG_COUNT]);
 }
 
 /* (2.7.2) the GRID's sheet (OCT+ held), as the NOTES page's: the hit of KNOB 1's sound on KNOB 2's step. RATCHET (its

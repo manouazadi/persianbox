@@ -17,12 +17,12 @@
     'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial,
     sans-serif;
   --font-pixel: 'Jersey 10', ui-monospace, Menlo, Consolas, monospace;
-  --color-blue: #3ee6ff;
-  --color-green: #c6ff3d;
-  --color-yellow: #ffd23f;
-  --color-orange: #ff4fd8;
-  --color-red: #ff6b8a;
-  --color-ink: #160d2b;
+  --color-blue: #14c8c8;
+  --color-green: #28c77b;
+  --color-yellow: #f5c443;
+  --color-orange: #e63956;
+  --color-red: #ff5c72;
+  --color-ink: #09142b;
 
   /* the emulator's breathing button LED (a duty layer: the sound browser's HOME and SAVE) */
   --animate-fm1-breathe: fm1-breathe 2.4s ease-in-out infinite;
@@ -61,24 +61,68 @@
   --color-line: var(--line);
 }
 
-/* fg: headings; body: running text; dim: captions and labels; tile: raised panels; deep: wells under them */
-:root {
-  --bg: #160d2b;
-  --fg: #ffffff;
-  --body: #ddd4fb;
-  --dim: #a99bd6;
-  --tile: #241640;
-  --deep: #0e081d;
-  --line: #3a2766;
+/* PersianBox default palette: Isfahan Lapis Lazuli, Firoozeh Turquoise, Saffron Gold, Pomegranate Crimson, Emerald */
+:root,
+:root[data-persian-theme='isfahan'] {
+  --bg: #09142b;
+  --fg: #f7efe0;
+  --body: #d6e4f0;
+  --dim: #7ea8c4;
+  --tile: #112446;
+  --deep: #050c1a;
+  --line: #1f3e6e;
+  --color-blue: #14c8c8;
+  --color-green: #28c77b;
+  --color-yellow: #f5c443;
+  --color-orange: #e63956;
+}
+:root[data-persian-theme='shiraz'] {
+  --bg: #1a0918;
+  --fg: #fceae4;
+  --body: #edd2df;
+  --dim: #b486a2;
+  --tile: #2e122a;
+  --deep: #10050f;
+  --line: #502446;
+  --color-blue: #e85d8a;
+  --color-green: #3ec294;
+  --color-yellow: #f4be3b;
+  --color-orange: #4894ee;
+}
+:root[data-persian-theme='persepolis'] {
+  --bg: #16100c;
+  --fg: #f8e4c4;
+  --body: #e8d2b4;
+  --dim: #b29274;
+  --tile: #2a1e16;
+  --deep: #0d0907;
+  --line: #4c3628;
+  --color-blue: #20bebc;
+  --color-green: #e2ceae;
+  --color-yellow: #f0b838;
+  --color-orange: #e87840;
+}
+:root[data-persian-theme='safavid'] {
+  --bg: #081c16;
+  --fg: #f4f0de;
+  --body: #d2e8dc;
+  --dim: #7cb096;
+  --tile: #103026;
+  --deep: #04100d;
+  --line: #204e3e;
+  --color-blue: #22c984;
+  --color-green: #408eee;
+  --color-yellow: #f5cc4c;
+  --color-orange: #e43e5c;
 }
 :root[data-theme='light'] {
-  --bg: #f3efff;
-  --fg: #160d2b;
-  --body: #2b1a52;
-  --dim: #5a4590;
-  --tile: #e4dcfb;
-  --deep: #d6cbf5;
-  --line: #c4b6ee;
+  --bg: #f4efe4;
+  --fg: #09142b;
+  --body: #1c2f4d;
+  --dim: #46668a;
+  --tile: #e6decb;
+  --deep: #d8ccb3;
+  --line: #c4b594;
 }
 
 @layer base {

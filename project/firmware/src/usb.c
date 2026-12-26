@@ -279,10 +279,9 @@ static const uint8_t STR1[] = {16, 3, 'B', 0, 'o', 0, 'o', 0, 'p', 0, 'B', 0, 'o
 static const uint8_t STR2[] = {30, 3, 'B', 0, 'o', 0, 'o', 0, 'p', 0, 'B', 0, 'o', 0, 'x', 0, ' ', 0, 'U', 0, 'p', 0,
                                'd', 0, 'a', 0, 't', 0, 'e', 0};
 #else
-/* the MIDI port's name, "BoopBox FM-1": other FM-1 installers (SLOOP's, Felucca's) only probe ports whose name has
- * "FM-1", "Felucca", "SLOOP"... in it, and skipped a port named "BoopBox" ("FM-1 not found") */
-static const uint8_t STR2[] = {26, 3, 'B', 0, 'o', 0, 'o', 0, 'p', 0, 'B', 0, 'o', 0, 'x', 0, ' ', 0, 'F', 0, 'M', 0,
-                               '-', 0, '1', 0};
+/* the MIDI port's name, "PersianBox FM-1": keeps "FM-1" so FM-1 installers always detect the unit */
+static const uint8_t STR2[] = {32, 3, 'P', 0, 'e', 0, 'r', 0, 's', 0, 'i', 0, 'a', 0, 'n', 0, 'B', 0, 'o', 0, 'x', 0,
+                               ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0};
 #endif
 
 #if FELUCCA_UAC_48K

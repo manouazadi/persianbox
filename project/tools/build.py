@@ -55,16 +55,12 @@ VERSION = None                      # FELUCCA_VERSION for release builds (defaul
 
 
 def identity(version, trainer=False):
-    """the package identity of BoopBox: FM-1_2667 (BOOP on a phone keypad, BoopBox's own prefix, used by no other
-    firmware on The Firmware Hub), then one digit for the build: FM-1_26670 BoopBox, FM-1_26671 BoopBox Trainer. It is
-    the same in every version: The Firmware Hub takes FM-1_ and 3 to 8 digits only, so the version does not fit in it
-    (1.9.8 and the first 1.9.9 packages carried it, FM-1_26670010908, and the hub refused them). The version is only
-    checked here. The update loader keeps its own name (ota-FM-1_900, firmware/loader/loader.c), so hosts that resume
-    an interrupted update of a Felucca-family loader (ota-FM-1_9NN) still resume ours"""
+    """The package identity of PersianBox: FM-1_7377 (PERS on a phone keypad), plus build digit:
+    FM-1_73770 PersianBox, FM-1_73771 PersianBox Trainer. Update loader keeps ota-FM-1_900 untouched."""
     m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{1,2}))?(?:-[A-Za-z0-9.]+)?", version.strip().lower())
     if not m:
         raise SystemExit(f"version {version!r}: use X.Y.Z or X.Y.Z-suffix (X, Y and Z up to two digits each)")
-    return "FM-1_2667%d" % (1 if trainer else 0)
+    return "FM-1_7377%d" % (1 if trainer else 0)
 
 
 def toolchain():
@@ -360,19 +356,19 @@ def main():
     name = "felucca.fwsc"
     if a.release:
         identity(a.release)         # (checks the version's form)
-        VERSION = "BOOPBOX " + a.release.upper()    # (the splash shows what follows "BOOPBOX ")
-        name = f"felucca-{a.release}.fwsc"
+        VERSION = "PERSIANBOX " + a.release.upper()
+        name = f"persianbox-{a.release}.fwsc"
     if a.trainer:                   # its own folder, generated headers included: the normal build and its tests untouched
         os.environ["FELUCCA_TRAINER"] = "1"
         os.environ.setdefault("FELUCCA_EDITOR", "0")
         OUT = SRC / "build" / "trainer-fw"
         GEN, LDR = OUT / "gen", OUT / "loader"
-        ver = VERSION or "BOOPBOX " + re.search(r'#define FELUCCA_VERSION "BOOPBOX ([^"]+)"',
-                                                (FW / "src" / "ui.c").read_text())[1]
-        VERSION = ver.replace("BOOPBOX ", "BOOPBOX TRAINER ", 1)
-        name = name.replace("felucca", "felucca-trainer", 1)
-    PRODUCT = identity((VERSION or "BOOPBOX " + re.search(r'#define FELUCCA_VERSION "BOOPBOX ([^"]+)"',
-                                                          (FW / "src" / "ui.c").read_text())[1])
+        ver = VERSION or "PERSIANBOX " + re.search(r'#define FELUCCA_VERSION "(?:PERSIANBOX|BOOPBOX) ([^"]+)"',
+                                                   (FW / "src" / "ui.c").read_text())[1]
+        VERSION = ver.replace("PERSIANBOX ", "PERSIANBOX TRAINER ", 1)
+        name = name.replace("persianbox", "persianbox-trainer", 1)
+    PRODUCT = identity((VERSION or "PERSIANBOX " + re.search(r'#define FELUCCA_VERSION "(?:PERSIANBOX|BOOPBOX) ([^"]+)"',
+                                                             (FW / "src" / "ui.c").read_text())[1])
                        .split()[-1], trainer=a.trainer)
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK

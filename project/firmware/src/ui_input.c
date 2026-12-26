@@ -85,7 +85,7 @@ UI_SMALL static uint32_t keys_sounding(const track_t *t)
 
 UI_SMALL static uint32_t scale_keys(uint32_t root_only)   /* SEL: the keys in the scale (or its roots only) */
 {
-    uint32_t i, m = 0, root = (uint32_t)trk[0].p[P_ROOT] % 12u, mask = SCALE_MASK[clamp(trk[0].p[P_SCALE], 0, NSCALES - 1)];
+    uint32_t i, m = 0, root = (uint32_t)trk[0].p[P_ROOT] % 12u, mask = maqam_mask((uint32_t)clamp(trk[0].p[P_SCALE], 0, (int32_t)NSCALES - 1));
     for (i = 0; i < 27u; i++) {
         uint32_t d = (53u + i - root + 120u) % 12u;
         if ((mask >> d) & 1u && (!root_only || !d))

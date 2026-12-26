@@ -58,7 +58,7 @@ export const OUR_LOADER = (id: Identity) => /^ota-FM-1_9\d\d$/i.test(id.text)
 // the update loaders ("BoopBox Update", "Felucca Update"), and
 // the names Windows / macOS give the stock firmware
 export const FM1_PORT =
-  /fm-1|boopbox|felucca|sloop|clipper|ota|composite|sinco|usb-midi/i
+  /fm-1|persianbox|boopbox|felucca|sloop|clipper|ota|composite|sinco|usb-midi/i
 
 // errors carry a code the pages translate: notfound, model, stopped, noloader, lost, noreturn,
 // mismatch (detail: the identity the device reports), badreq, foreign (detail: the loader's identity)

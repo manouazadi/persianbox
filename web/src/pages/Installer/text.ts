@@ -2,11 +2,13 @@
 // The installer's strings.
 export const TEXT = {
   en: {
-    title: 'Install BoopBox on your FM-1',
-    intro: 'Connect the FM-1 by USB. (Works in Chrome or Edge.)',
+    title: 'Install PersianBox on your FM-1',
+    intro:
+      'Connect the FM-1 by USB (USB-C OTG works in Chrome on Android, or Chrome/Edge on desktop).',
     warn: 'Do not unplug the USB cable while writing.',
     install: 'Install',
-    pickBoop: 'The groovebox (the usual BoopBox)',
+    pickBoop:
+      'PersianBox 1.0.0 (Persian, Ottoman/Turkish & Arabic microtonal groovebox)',
     pickTrainer:
       'Learn to make three songs, step by step, on the FM-1 itself. No web editor, a few sounds fewer.',
     editor:

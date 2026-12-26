@@ -53,11 +53,16 @@ CTL_SMALL static void __attribute__((noinline)) dg_hit(uint32_t idx, uint32_t l,
 }
 /* keys: the white keys held, bit k = key k + 1 (0: nothing is made, 0 returned); seed: the PLAY page's SEED. Returns
  * the groove + 1 */
+CTL_SMALL static int dg_is_east_kit(const track_t *t);
+CTL_SMALL static uint32_t dg_make_east(track_t *t, uint32_t keys, uint32_t seed);
 CTL_SMALL static uint32_t __attribute__((noinline)) dg_make(track_t *t, uint32_t keys, uint32_t seed)
 {
-    uint32_t len = trk_len(t), lo, g, d, i, b, l, s, fs, sn, pl[2];
+    uint32_t len, lo, g, d, i, b, l, s, fs, sn, pl[2];
     uint16_t bar[5];
     uint8_t pe[2], pr[2];
+    if (dg_is_east_kit(t))
+        return dg_make_east(t, keys, seed);
+    len = trk_len(t);
     keys &= 0xFFFFu;
     seed &= 0xFFu;
     if (!keys)
@@ -127,6 +132,73 @@ CTL_SMALL static uint32_t __attribute__((noinline)) dg_make(track_t *t, uint32_t
     for (i = fs; i < len; i++) {                        /* a fill at the end: snare and toms, the last 2 or 4 steps */
         static const uint8_t FL[4] = {DL_SNARE, DL_TOMHI, DL_TOMLO, DL_SNARE2};
         dg_hit(i, FL[dg_rand(4)], i + 1u == len ? LV_HARD : LV_NORM, dg_rand(4) == 0u);
+    }
+    t->seq_active = 1;
+    return g + 1u;
+}
+
+/* PersianBox: 8 Middle Eastern Usul / Iqa' / Reng grooves (active when kit is PERSIAN, OTTOMAN, or ARABIC).
+ * Each row: len (10..20 steps), dum (DL_KICK), tak (DL_SNARE), ka (DL_RIM), jing (DL_HAT), open (DL_OPEN). */
+enum { DGE_SHIRIN, DGE_AKSAK5, DGE_DEVRI7, DGE_KARSI9, DGE_SAMAI10, DGE_MAQSUM, DGE_BALADI, DGE_CHIFT, DGE_COUNT };
+static const char *const DGE_NAME[DGE_COUNT] = {
+    "SHIRIN 6", "AKSAK 5", "DEVRI 7", "KARSI 9", "SAMAI 10", "MAQSUM", "BALADI", "CHIFTETL"
+};
+typedef struct {
+    uint8_t len;
+    uint32_t dum, tak, ka, jing, open;
+} dg_east_t;
+static const dg_east_t DG_EAST[DGE_COUNT] = {
+    {12, 0x0001u | 0x0010u, 0x0040u | 0x0400u, 0x0100u | 0x0004u, 0x0FFFu, 0x0400u},   /* 6/8 Shirin Reng */
+    {10, 0x0001u | 0x0010u, 0x0004u | 0x0040u, 0x0100u, 0x03FFu, 0x0040u},             /* 5/8 Turk Aksagi (2+3) */
+    {14, 0x0001u | 0x0040u, 0x0008u | 0x0100u | 0x0400u, 0x0010u | 0x1000u, 0x3FFFu, 0x0400u}, /* 7/8 Devr-i Hindi */
+    {18, 0x0001u | 0x0100u, 0x0004u | 0x0010u | 0x0040u | 0x4000u, 0x0400u | (1u << 16), 0x3FFFFu, 0x4000u}, /* 9/8 Karsilama */
+    {20, 0x0001u | 0x0080u | 0x0200u, 0x0008u | 0x0040u | 0x1000u | 0x4000u, 0x0010u | 0x0400u, 0xFFFFFu, 0x4000u}, /* 10/8 Samai */
+    {16, 0x0001u | 0x0100u, 0x0010u | 0x0040u | 0x1000u, 0x0004u | 0x4000u, 0x5555u, 0x1000u}, /* 4/4 Maqsum */
+    {16, 0x0001u | 0x0004u | 0x0100u, 0x0040u | 0x1000u, 0x0010u | 0x4000u, 0x5555u, 0x1000u}, /* 4/4 Baladi */
+    {16, 0x0001u | 0x0100u | 0x0400u, 0x0010u | 0x0040u | 0x1000u, 0x4000u, 0x5555u, 0x1000u}, /* 4/4 Ciftetelli */
+};
+CTL_SMALL static int dg_is_east_kit(const track_t *t)
+{
+    uint32_t kit = (uint32_t)clamp(t->p[P_E0], 0, 127);
+    return kit >= DRUM_SAMPLED && kit < DRUM_SAMPLED + 3u;
+}
+CTL_SMALL static uint32_t dg_make_east(track_t *t, uint32_t keys, uint32_t seed)
+{
+    uint32_t lo, g, d, s, len;
+    const dg_east_t *e;
+    keys &= 0xFFFFu;
+    seed &= 0xFFu;
+    if (!keys)
+        return 0;
+    for (lo = 0; !((keys >> lo) & 1u); lo++)
+        ;
+    g = lo % DGE_COUNT;
+    e = &DG_EAST[g];
+    d = dg_bits(keys) + (lo >= DGE_COUNT ? 2u : 0u);
+    len = e->len;
+    t->p[P_SLEN] = (int16_t)len;
+    dg_rng = (keys * 0x9E3779B1u) ^ (seed + 1u) * 0x85EBCA77u;
+    dg_rng = dg_rng ? dg_rng : 1u;
+    steps_clear(t);
+    memset(t->micro, 0, sizeof t->micro);
+    dg_t = t;
+    dg_len = len;
+    for (s = 0; s < len; s++) {
+        uint32_t bit = 1u << s;
+        if (e->dum & bit)
+            dg_hit(s, DL_KICK, s == 0u ? LV_HARD : LV_NORM, 0);
+        if (e->tak & bit)
+            dg_hit(s, DL_SNARE, LV_NORM, 0);
+        if ((e->ka & bit) && (d >= 2u || (s & 1u) == 0u))
+            dg_hit(s, DL_RIM, LV_SOFT, 0);
+        if ((e->jing & bit) && (d >= 2u || (s & 1u) == 0u))
+            dg_hit(s, DL_HAT, (s & 1u) ? LV_GHOST : LV_SOFT, (d >= 5u && s == len - 1u) ? 2u : 0u);
+        if ((e->open & bit) && d >= 3u)
+            dg_hit(s, DL_OPEN, LV_SOFT, 0);
+        if (d >= 4u && (e->dum & bit) && s > 0u)
+            dg_hit(s, DL_TOMLO, LV_SOFT, 0);
+        if (d >= 3u && seed && dg_rand(6) == 0u && !(e->dum & bit))
+            dg_hit(s, DL_SHAKER, LV_GHOST, 0);
     }
     t->seq_active = 1;
     return g + 1u;

@@ -746,3 +746,195 @@ static void px_string_run(const px_string_blk_t *B, px_string_t *S, const int32_
     S->dc_e = dce;
     S->ein = px_clamp(ein, -20 * PX_ONE, 20 * PX_ONE);
 }
+
+/* -------------------------------------------------------------------------
+ * PersianBox Physical Models (zero extra .pool RAM; fit inside px_string_t):
+ *   PM_BOW  - Dual-segment Helmholtz stick-slip bowed string (Kamancheh,
+ *             Kemenche, 16th-c. Rebab, Yayli Tanbur)
+ *   PM_REED - Bore waveguide with STRC-blended air-jet / double-reed exciter
+ *             (Persian/Turkish Ney, Duduk/Balaban, 16th-c. Zurna/Sorna)
+ * Pure integer fixed-point (Q20 signals). */
+#define PX_BLINE 256
+#define PX_BMASK (PX_BLINE - 1)
+
+typedef struct {
+    int32_t nut[PX_BLINE];       /* nut-to-bow delay line (Q20) */
+    int32_t br[PX_BLINE];        /* bow-to-bridge delay line (Q20) */
+    uint32_t wn, wb;             /* write pointers */
+    int32_t lp_n, lp_b;          /* reflection damping one-poles */
+    int32_t dc_x, dc_y;          /* DC blocker */
+    px_svf_t body_c;             /* skin/wood body formant SVF */
+    int32_t ic1, ic2;            /* SVF states */
+    uint32_t rng;
+    int32_t vel_env;             /* bow attack/ramp (Q16) */
+    int32_t v_bow;               /* target bow velocity */
+    uint8_t trig;
+} px_bow_t;
+
+typedef struct {
+    int32_t bore[PX_LINE];       /* bore delay line (Q20) */
+    uint32_t wp;                 /* write pointer */
+    int32_t lp;                  /* bore damping filter */
+    int32_t hp_x, hp_y;          /* DC / high-pass breath filter */
+    int32_t br_lp;               /* breath noise smoothing */
+    px_svf_t form_c;             /* mouth/bell formant SVF */
+    int32_t ic1, ic2;            /* SVF states */
+    uint32_t rng;
+    int32_t emb;                 /* embouchure/breath envelope (Q16) */
+    uint8_t trig;
+} px_reed_t;
+
+static inline int32_t px_svf_bp(const px_svf_t *c, int32_t xi, int32_t *s1, int32_t *s2)
+{
+    int32_t t = px_m(c->gh, xi - px_m(c->rpg, *s1, 28) - *s2, 30);
+    int32_t v = *s1 + t;
+    *s1 = px_clamp(v + t, -PX_ONE * 2, PX_ONE * 2);
+    t = px_m(c->g, v, 28);
+    *s2 = px_clamp(*s2 + t + t, -PX_ONE * 2, PX_ONE * 2);
+    return v;
+}
+
+static inline int32_t px_rd_lin(const int32_t *buf, uint32_t mask, uint32_t wp, int32_t d_q8)
+{
+    int32_t di = d_q8 >> 8;
+    int32_t df = d_q8 & 255;
+    int32_t maxd = (int32_t)mask - 2;
+    if (di < 2)
+        di = 2, df = 0;
+    else if (di > maxd)
+        di = maxd, df = 0;
+    int32_t a = buf[(wp - (uint32_t)di) & mask];
+    int32_t b = buf[(wp - (uint32_t)di - 1u) & mask];
+    return a + (((b - a) * df) >> 8);
+}
+
+/* Soft rosin stick-slip nonlinearity: input dv (Q20), force (Q16) -> friction (Q20) */
+static inline int32_t px_rosin(int32_t dv, int32_t force)
+{
+    int32_t s = dv < 0 ? -dv : dv;
+    /* Scale so stick region is linear and slip region decays smoothly: 1 / (1 + x^2) */
+    int32_t x = px_clamp(px_m(s, 4096 + (force >> 3), 16) >> 10, 0, 12000);
+    int32_t den = 1024 + ((x * x) >> 8);
+    int32_t gain = (force * 24) / (den > 1 ? den : 1);
+    int32_t f = px_m(dv, px_clamp(gain, 0, 48000), 16);
+    return px_clamp(f, -(PX_ONE >> 1), PX_ONE >> 1);
+}
+
+static __attribute__((noinline)) void px_bow_run(px_bow_t *B, uint32_t f0, int32_t strc, int32_t brit,
+                                                 int32_t damp, int32_t acc, int32_t bow, int32_t pos,
+                                                 int32_t *out, int32_t *aux, uint32_t n)
+{
+    uint32_t i;
+    /* Period in samples (Q8) from f0 (cycles Q32): (2^40) / f0 */
+    uint32_t f = f0 > 4000000u ? f0 : 4000000u;
+    int32_t per_q8 = (int32_t)(((uint64_t)1 << 40) / f);
+    if (per_q8 < (6 << 8))
+        per_q8 = (6 << 8);
+    if (per_q8 > ((PX_BLINE * 2 - 12) << 8))
+        per_q8 = ((PX_BLINE * 2 - 12) << 8);
+    /* Split point from POS: 0.10 .. 0.42 of total period */
+    int32_t frac = 6553 + px_m(pos, 20971, 16);
+    int32_t d_br = px_clamp(px_m(per_q8, frac, 16), 3 << 8, (PX_BLINE - 4) << 8);
+    int32_t d_nt = px_clamp(per_q8 - d_br, 3 << 8, (PX_BLINE - 4) << 8);
+    /* Reflection loss and damping filter */
+    int32_t ref_g = 62600 + px_m(damp, 2750, 16);         /* 0.955 .. 0.997 */
+    int32_t lp_a = 12000 + px_m(brit, 46000, 16);         /* brightness of loop filter */
+    int32_t force = 16000 + px_m(bow, 48000, 16);         /* bow pressure */
+    int32_t target_v = (PX_ONE >> 3) + px_m(acc, PX_ONE >> 2, 16);
+    /* Nasal skin/wood body formant (420 Hz Rebab -> 900 Hz Kamancheh -> 1850 Hz Kemenche) */
+    uint32_t form_f = (uint32_t)(420 + ((strc * 1430) >> 16)) * 97391u;
+    px_svf_coef(&B->body_c, form_f > 1800000000u ? 1800000000u : form_f, 320u);
+    if (B->trig) {
+        B->vel_env = 8000;
+        B->trig = 0;
+    }
+    B->v_bow = target_v;
+    for (i = 0; i < n; i++) {
+        B->vel_env += (65536 - B->vel_env) >> 7;
+        int32_t vb = px_m(B->v_bow, B->vel_env, 16);
+        int32_t rn = px_rd_lin(B->nut, PX_BMASK, B->wn, d_nt);
+        int32_t rb = px_rd_lin(B->br, PX_BMASK, B->wb, d_br);
+        /* Tiny rosin noise gives bowed silkiness */
+        int32_t nz = (int32_t)(px_rand(&B->rng) >> 12) - (1 << 19);
+        int32_t vn = rn + rb;
+        int32_t f_ros = px_rosin(vb - vn + (nz >> 7), force);
+        int32_t to_nut = px_clamp(rb + f_ros, -PX_ONE, PX_ONE);
+        int32_t to_br = px_clamp(rn + f_ros, -PX_ONE, PX_ONE);
+        /* Invert and damp at nut and bridge */
+        B->lp_n += px_m(-px_m(to_nut, ref_g, 16) - B->lp_n, lp_a, 16);
+        B->lp_b += px_m(-px_m(to_br, ref_g, 16) - B->lp_b, lp_a, 16);
+        B->nut[B->wn] = px_clamp(B->lp_n, -PX_ONE, PX_ONE);
+        B->br[B->wb] = px_clamp(B->lp_b, -PX_ONE, PX_ONE);
+        B->wn = (B->wn + 1u) & PX_BMASK;
+        B->wb = (B->wb + 1u) & PX_BMASK;
+        /* Body formant blend + DC block */
+        int32_t sig = rb + (rn >> 2);
+        int32_t bf = px_svf_bp(&B->body_c, sig, &B->ic1, &B->ic2);
+        int32_t mix = (sig >> 1) + bf + (bf >> 1);
+        int32_t dc = mix - B->dc_x + px_m(B->dc_y, 65000, 16);
+        B->dc_x = mix;
+        B->dc_y = px_clamp(dc, -PX_ONE, PX_ONE);
+        out[i] = B->dc_y;
+        aux[i] = nz >> 4;
+    }
+}
+
+static __attribute__((noinline)) void px_reed_run(px_reed_t *R, uint32_t f0, int32_t strc, int32_t brit,
+                                                  int32_t damp, int32_t acc, int32_t bow, int32_t pos,
+                                                  int32_t *out, int32_t *aux, uint32_t n)
+{
+    uint32_t i;
+    uint32_t f = f0 > 3800000u ? f0 : 3800000u;
+    /* STRC blends: 0..24k = Ney (open pipe, full period), 24k..46k = Duduk (cyl reed), 46k..65536 = Zurna (conical) */
+    int32_t is_duduk = (strc >= 22000 && strc < 46000);
+    int32_t is_zurna = (strc >= 46000);
+    int32_t per_q8 = (int32_t)(((uint64_t)1 << 40) / f);
+    if (is_duduk)
+        per_q8 >>= 1;                                    /* stopped cylindrical pipe sounds an octave lower */
+    per_q8 = px_clamp(per_q8, 6 << 8, (PX_LINE - 6) << 8);
+    int32_t ref_g = 56000 + px_m(damp, 7200, 16);        /* feedback gain */
+    int32_t lp_a = 8000 + px_m(brit, 48000, 16);
+    int32_t breath = (PX_ONE >> 2) + px_m(acc, PX_ONE >> 2, 16) + px_m(bow, PX_ONE >> 2, 16);
+    int32_t chiff_amt = 12000 + px_m(pos, 32000, 16);
+    uint32_t form_f = (uint32_t)(is_zurna ? 1850 : is_duduk ? 780 : 1200) * 97391u;
+    px_svf_coef(&R->form_c, form_f, is_zurna ? 260u : 450u);
+    if (R->trig) {
+        R->emb = 12000;
+        R->trig = 0;
+    }
+    for (i = 0; i < n; i++) {
+        R->emb += (65536 - R->emb) >> 6;
+        int32_t nz = (int32_t)(px_rand(&R->rng) >> 12) - (1 << 19);
+        R->br_lp += (nz - R->br_lp) >> 2;
+        int32_t p_in = px_m(breath, R->emb, 16) + px_m(R->br_lp, chiff_amt >> 2, 16);
+        int32_t bore_rd = px_rd_lin(R->bore, PX_LMASK, R->wp, per_q8);
+        /* Reflection sign: open air-jet (Ney) positive-ish / stopped reed (Duduk/Zurna) inverted */
+        int32_t p_ret = is_duduk ? -px_m(bore_rd, ref_g, 16) : px_m(bore_rd, ref_g, 16);
+        int32_t dp = px_clamp(p_in - p_ret, -(PX_ONE >> 1), PX_ONE >> 1);
+        int32_t exc;
+        if (is_zurna) {
+            /* Bright conical double-reed: sharper asymmetric clip */
+            int32_t x = px_clamp(dp * 3, -PX_ONE, PX_ONE);
+            exc = x - px_m(px_m(x, x, 20), x, 20) / 3 + (R->br_lp >> 5);
+        } else if (is_duduk) {
+            /* Mellow warm double-reed: soft cubic */
+            int32_t x = px_clamp(dp, -PX_ONE, PX_ONE);
+            exc = x - (px_m(px_m(x, x, 20), x, 20) >> 2) + (R->br_lp >> 5);
+        } else {
+            /* Ney air-jet flute: breathy sine-like cubic + airy edge tone */
+            int32_t x = px_clamp(dp + (dp >> 1), -PX_ONE, PX_ONE);
+            exc = x - px_m(px_m(x, x, 20), x, 20) + (R->br_lp >> 3);
+        }
+        R->lp += px_m(exc - R->lp, lp_a, 16);
+        R->bore[R->wp] = px_clamp(R->lp, -PX_ONE, PX_ONE);
+        R->wp = (R->wp + 1u) & PX_LMASK;
+        /* Bore formant & DC blocker */
+        int32_t fm = px_svf_bp(&R->form_c, bore_rd, &R->ic1, &R->ic2);
+        int32_t sig = is_zurna ? (bore_rd >> 1) + fm : bore_rd + (fm >> 1);
+        int32_t dc = sig - R->hp_x + px_m(R->hp_y, 65000, 16);
+        R->hp_x = sig;
+        R->hp_y = px_clamp(dc, -PX_ONE, PX_ONE);
+        out[i] = R->hp_y;
+        aux[i] = R->br_lp >> 2;
+    }
+}

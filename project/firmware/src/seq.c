@@ -19,31 +19,13 @@
  *   ARP  note repeat (roll) at G_ROLL     SEQ   steps 1..16 (the UI: ui_layers.c)
  *   SEL  the key of the song (the UI)     GLO   mute / solo / fill / tap tempo (the UI)
  * On the drum track OCT- / OCT+ held play (and record) ghost / hard hits. */
-static const uint16_t SCALE_MASK[] = {
-    0xFFF,                                   /* CHR */
-    (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 11),   /* MAJ */
-    (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 10),   /* MIN */
-    (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 10),   /* DOR */
-    (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 10),   /* MIX */
-    (1 << 0) | (1 << 2) | (1 << 4) | (1 << 7) | (1 << 9),                          /* PEN */
-    (1 << 0) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 10),                         /* MPEN */
-    (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 11),   /* HARM */
-    (1 << 0) | (1 << 1) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 10),   /* PHRY */
-    (1 << 0) | (1 << 2) | (1 << 4) | (1 << 6) | (1 << 7) | (1 << 9) | (1 << 11),   /* LYD */
-    (1 << 0) | (1 << 1) | (1 << 3) | (1 << 5) | (1 << 6) | (1 << 8) | (1 << 10),   /* LOC */
-    (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 11),   /* MEL (ascending) */
-    (1 << 0) | (1 << 3) | (1 << 5) | (1 << 6) | (1 << 7) | (1 << 10),              /* BLUES (minor) */
-    (1 << 0) | (1 << 2) | (1 << 4) | (1 << 6) | (1 << 8) | (1 << 10),              /* WHOLE */
-    (1 << 0) | (1 << 1) | (1 << 3) | (1 << 4) | (1 << 6) | (1 << 7) | (1 << 9) | (1 << 10), /* DIMHW */
-    (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 6) | (1 << 8) | (1 << 9) | (1 << 11), /* DIMWH */
-};
-#define NSCALES (sizeof SCALE_MASK / sizeof SCALE_MASK[0])
+/* SCALE_MASK[] and NSCALES (76 scales) come from scales_maqam.h */
 #define SEQ_NONE 0xFFFFFFFFu
 
 #define KB_SILENT 255u
 static uint32_t kb_prev;
 /* per key: what its press started, so its release ends the same (whatever the layer or track is now) */
-enum { KS_NONE, KS_NOTE, KS_DRUM, KS_ROLL, KS_ERASE, KS_FX, KS_UI, KS_MOD };   /* KS_MOD: a chord modifier (2.4) */
+enum { KS_NONE, KS_NOTE, KS_DRUM, KS_ROLL, KS_ERASE, KS_FX, KS_UI, KS_MOD, KS_EAST };   /* KS_MOD: a chord modifier (2.4) */
 static uint8_t kb_kind[27], kb_trk[27], kb_n[27], kb_nt[27][4], kb_root[27];   /* kb_root: a chord key's note (CHORD+) */
 static int8_t kb_oct[27];                   /* the octave buttons when the key went down (arp_add: held_key, #191) */
 static uint8_t last_note = 60;
@@ -148,7 +130,7 @@ CTL_SMALL static void seq_out_all_off(void)
 
 CTL_SMALL static uint32_t scale_mask(const track_t *t)
 {
-    return SCALE_MASK[clamp(t->p[P_SCALE], 0, NSCALES - 1)];
+    return maqam_mask((uint32_t)clamp(t->p[P_SCALE], 0, (int32_t)NSCALES - 1));
 }
 
 /* ---------------------------------------------------------- layers --- */
@@ -225,8 +207,8 @@ CTL_SMALL static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
             n--;
         return (uint32_t)clamp(n, 0, 127);
     }
-    if (t->p[P_QUANT] == 2 || t->p[P_CHORD]) {   /* WHITE: white keys walk the scale, black keys are silent */
-        uint32_t mask = t->p[P_CHORD] && !t->p[P_SCALE] ? SCALE_MASK[2] : scale_mask(t), i;
+    if (t->p[P_QUANT] == 2 || t->p[P_CHORD]) {   /* WHITE: white keys walk the scale, black keys are Eastern controls */
+        uint32_t mask = t->p[P_CHORD] && !t->p[P_SCALE] ? maqam_mask(2u) : scale_mask(t), i;
         int32_t count = 0, degree = DEGREE[n % 12], wo;
         if (degree < 0)
             return KB_SILENT;
@@ -249,7 +231,8 @@ CTL_SMALL static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
             }
         n = 60 + t->p[P_ROOT] + 12 * wo + (int32_t)i;
     }
-    return (uint32_t)clamp(n + 12 * oct + t->p[P_TRANS], 0, 127);
+    /* QNT == 0 (OFF) and QNT == 3 (ORIENT): chromatic; voice.c applies microtones when QNT != 0 */
+    return (uint32_t)clamp(n + 12 * oct + t->p[P_TRANS] + t->shahid_shift, 0, 127);
 }
 /* key k -> note on track t (KB_SILENT: none) */
 CTL_SMALL static uint32_t kb_map(const track_t *t, uint32_t k)
@@ -268,19 +251,28 @@ CTL_SMALL static uint32_t kb_map(const track_t *t, uint32_t k)
 
 /* chord mode (P_CHORD): the chord of the scale built on note n (in the scale; CHR: minor), into c[];
  * the notes it holds (<= 4, the most a step keeps) */
-static const int8_t CHORD_DEG[6][4] = {
-    {0, -1, -1, -1},                     /* OFF */
-    {0, 2, 4, -1},                       /* TRIAD: 1 3 5 */
-    {0, 2, 4, 6},                        /* 7TH: 1 3 5 7 */
-    {0, 2, 6, 8},                        /* 9TH: 1 3 7 9 (the lo-fi / R&B voicing) */
-    {0, 3, 4, -1},                       /* SUS4: 1 4 5 */
-    {0, -1, -1, -1},                     /* POWER: 1 5 8 (semitones, below) */
+#define NCHORD_TYPES 12u
+static const int8_t CHORD_DEG[NCHORD_TYPES][4] = {
+    {0, -1, -1, -1},                     /* 0 OFF */
+    {0, 2, 4, -1},                       /* 1 TRIAD: 1 3 5 */
+    {0, 2, 4, 6},                        /* 2 7TH: 1 3 5 7 */
+    {0, 2, 6, 8},                        /* 3 9TH: 1 3 7 9 */
+    {0, 3, 4, -1},                       /* 4 SUS4: 1 4 5 */
+    {0, -1, -1, -1},                     /* 5 POWER: 1 5 8 (semitones) */
+    {0, 4, 7, -1},                       /* 6 DEM: modal drone 1 5 8 */
+    {0, 3, 6, -1},                       /* 7 QUARTL: quartal stack 1 4 7 */
+    {0, 4, 8, -1},                       /* 8 QUINTL: quintal stack 1 5 9 */
+    {0, 1, 2, 3},                        /* 9 JINS: tetrachord cluster 1 2 3 4 */
+    {0, 2, 4, -1},                       /* 10 MAQAM: 1 3 5 + scale shahid */
+    {0, 2, 4, 5},                        /* 11 ANDAL: Andalusian/Hijaz stack */
 };
 CTL_SMALL static uint32_t chord_notes(const track_t *t, uint32_t n, uint8_t *c)
 {
-    uint32_t type = (uint32_t)clamp(t->p[P_CHORD], 0, 5), mask = t->p[P_SCALE] ? scale_mask(t) : SCALE_MASK[2];
+    uint32_t type = (uint32_t)clamp(t->p[P_CHORD], 0, (int32_t)NCHORD_TYPES - 1);
+    uint32_t scl = (uint32_t)clamp(t->p[P_SCALE], 0, (int32_t)NSCALES - 1);
+    uint32_t mask = scl ? maqam_mask(scl) : maqam_mask(2u);
     uint32_t k = 0, j;
-    if (type == 5u) {
+    if (type == 5u || type == 6u) {      /* POWER & DEM: root + perfect 5th + octave */
         static const uint8_t PW[3] = {0, 7, 12};
         for (j = 0; j < 3u; j++)
             if (n + PW[j] < 128u)
@@ -290,6 +282,18 @@ CTL_SMALL static uint32_t chord_notes(const track_t *t, uint32_t n, uint8_t *c)
     for (j = 0; j < 4u && CHORD_DEG[type][j] >= 0; j++) {
         int32_t m = (int32_t)n, d = CHORD_DEG[type][j], guard = 48;
         while (d > 0 && guard--) {                       /* d scale degrees up */
+            m++;
+            if ((mask >> (uint32_t)((m - t->p[P_ROOT] + 120) % 12)) & 1u)
+                d--;
+        }
+        if (m < 128)
+            c[k++] = (uint8_t)m;
+    }
+    if (type == 10u && k < 4u) {         /* MAQAM: add active scale's shahid/guclu degree */
+        int32_t m = (int32_t)n, d = (int32_t)MAQAM_SCALES[scl].shahid, guard = 48;
+        if (d == 0 || d == 2 || d == 4)
+            d = 6;
+        while (d > 0 && guard--) {
             m++;
             if ((mask >> (uint32_t)((m - t->p[P_ROOT] + 120) % 12)) & 1u)
                 d--;
@@ -319,7 +323,7 @@ CTL_SMALL static uint32_t chord_mod_of_key(uint32_t k)            /* key k's mod
 static uint8_t vl_prev[NTRK][4], vl_n[NTRK];            /* the last chord played on each part (voice leading) */
 CTL_SMALL static uint32_t scale_up(const track_t *t, uint32_t n, uint32_t deg)   /* deg scale degrees above n */
 {
-    uint32_t mask = t->p[P_SCALE] ? scale_mask(t) : SCALE_MASK[2];
+    uint32_t mask = t->p[P_SCALE] ? scale_mask(t) : maqam_mask(2u);
     int32_t m = (int32_t)n, guard = 48;
     while (deg > 0 && guard--) {
         m++;
@@ -339,7 +343,7 @@ CTL_SMALL static void sort_notes(uint8_t *c, uint32_t n)
 /* the chord of white key n with the modifiers held, voiced (VLEAD); its notes (<= 4) into c[] */
 CTL_SMALL static uint32_t chord_play_notes(track_t *t, uint32_t n, uint32_t mods, uint8_t *c)
 {
-    uint32_t k = chord_notes(t, n, c), j, type = (uint32_t)clamp(t->p[P_CHORD], 0, 5), part = trk_index(t);
+    uint32_t k = chord_notes(t, n, c), j, type = (uint32_t)clamp(t->p[P_CHORD], 0, (int32_t)NCHORD_TYPES - 1), part = trk_index(t);
     if (type != 5u && k >= 2u && mods) {                /* (POWER: the inversion only) */
         uint32_t third = scale_up(t, n, 2u);
         for (j = 0; j < k; j++) {
@@ -2448,6 +2452,36 @@ CTL_SMALL static void key_down(uint32_t k)
             if (t->p[P_CHORD] && layer == LY_PLAY && chord_mod_of_key(k)) {   /* CHORD+: a modifier key */
                 kb_kind[k] = KS_MOD;
                 chord_revoice(sel);
+            } else if (!t->p[P_CHORD] && t->p[P_QUANT] == 2 && layer == LY_PLAY) {
+                uint32_t pc = (53u + k) % 12u;
+                kb_kind[k] = KS_EAST;
+                kb_nt[k][0] = (uint8_t)pc;
+                if (pc == 6u) {                        /* F#: hold -50c koron bend */
+                    t->inflect_c = -50;
+                } else if (pc == 8u) {                 /* G#: hold +50c sori bend */
+                    t->inflect_c = 50;
+                } else if (pc == 10u) {                /* A#: toggle Dem Drone (root + 5th pedal) */
+                    uint32_t rn = (uint32_t)clamp(48 + t->p[P_ROOT], 0, 127);
+                    uint32_t fn = (uint32_t)clamp(55 + t->p[P_ROOT], 0, 127);
+                    if (!t->dem_latch) {
+                        t->dem_latch = 1;
+                        kb_nt[k][1] = (uint8_t)rn;
+                        kb_nt[k][2] = (uint8_t)fn;
+                        input_on(t, rn, 76);
+                        input_on(t, fn, 64);
+                    } else {
+                        t->dem_latch = 0;
+                        input_off(t, rn);
+                        input_off(t, fn);
+                    }
+                } else if (pc == 1u) {                 /* C#: hold upper-jins/shahid shift */
+                    uint32_t scl = (uint32_t)clamp(t->p[P_SCALE], 0, (int32_t)NSCALES - 1);
+                    t->shahid_shift = (int8_t)harm_deg_semis(scl, MAQAM_SCALES[scl].shahid);
+                } else if (pc == 3u) {                 /* D#: hold octave-down bass pedal */
+                    uint32_t bn = (uint32_t)clamp(48 + t->p[P_ROOT], 0, 127);
+                    kb_nt[k][1] = (uint8_t)bn;
+                    input_on(t, bn, 88);
+                }
             }
             return;
         }
@@ -2504,6 +2538,16 @@ CTL_SMALL static void key_up(uint32_t k)
     case KS_MOD:                                    /* a CHORD+ modifier let go: the chords held change back */
         chord_revoice(kb_trk[k]);
         return;
+    case KS_EAST: {                                 /* PersianBox Eastern black-key modifier released */
+        uint32_t pc = kb_nt[k][0];
+        if (pc == 6u || pc == 8u)
+            t->inflect_c = 0;
+        else if (pc == 1u)
+            t->shahid_shift = 0;
+        else if (pc == 3u)
+            input_off(t, kb_nt[k][1]);
+        return;
+    }
     case KS_ERASE:
         if (is_drum(t))
             er_lanes &= (uint16_t)~(1u << kb_nt[k][0]);

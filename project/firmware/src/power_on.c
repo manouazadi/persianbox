@@ -12,10 +12,22 @@ UI_SMALL static __attribute__((noinline)) void felucca_init(void)
     for (i = 0; i < NTRK; i++) {
         track_power_on(i);
         trk[i].engine = trk[i].eng_req;       /* (nothing sounds yet: no fade) */
+        if (!is_drum(&trk[i])) {
+            trk[i].p[P_ROOT] = 2;             /* D */
+            trk[i].p[P_SCALE] = 16;           /* SHUR (Persian Dastgah-e Shur) */
+            trk[i].p[P_TMODE] = TM_TRAD;
+            trk[i].p[P_QUANT] = (i == 1u || i == 6u) ? 3 : 2;   /* NEY/ORIENT LD: ORIENT; others: WHITE */
+        }
     }
+    trk[2].p[P_CHORD] = 6;                    /* Track 3 DEM DRONE: DEM voicing */
     song.sel = 0;
     song.master_q12 = 2048;
     autosave_resume();                        /* the project as it was left (project.c) */
+    if (!trk[3].seq_active && is_drum(&trk[3]) && dg_is_east_kit(&trk[3])) {
+        dg_make_east(&trk[3], 1u, 0u);        /* clean boot: 12-step 6/8 Shirin Reng starter groove */
+        song.g[G_HKEY] = 2;                   /* D */
+        song.g[G_HSCL] = 16;                  /* SHUR */
+    }
     song.g[G_SYNC] = (int16_t)lights_sync;    /* a setting of the FM-1 (panel.c) */
     song.g[G_MIDI] = (int16_t)lights_mout;
     song.g[G_ROUTE] = (int16_t)lights_min;

@@ -37,6 +37,12 @@ typedef struct {
     uint16_t c[5];
 } palette_t;
 static const palette_t PALETTES[] = {
+    /* PersianBox rich palettes (0..3: ISFAHAN default) */
+    {"ISFAHAN",    {RGB(22, 46, 86), RGB(16, 84, 118), RGB(20, 148, 162), RGB(20, 200, 200), RGB(247, 239, 224)}},
+    {"SHIRAZ",     {RGB(52, 20, 44), RGB(104, 34, 68), RGB(168, 56, 98), RGB(232, 93, 138), RGB(252, 234, 228)}},
+    {"PERSEPOLIS", {RGB(48, 32, 22), RGB(98, 52, 32), RGB(164, 82, 44), RGB(232, 120, 64), RGB(248, 228, 196)}},
+    {"SAFAVID",    {RGB(18, 56, 44), RGB(22, 98, 70), RGB(26, 152, 102), RGB(34, 201, 132), RGB(244, 240, 222)}},
+    /* Classic BoopBox palettes (4..9) */
     {"GREEN", {RGB(0, 40, 12), RGB(0, 84, 30), RGB(16, 140, 54), RGB(56, 200, 92), RGB(120, 255, 146)}},
     {"AMBER", {RGB(60, 26, 0), RGB(110, 50, 0), RGB(170, 82, 0), RGB(225, 120, 8), RGB(255, 166, 40)}},
     {"CYAN", {RGB(0, 30, 50), RGB(0, 62, 96), RGB(16, 112, 160), RGB(56, 172, 222), RGB(140, 222, 255)}},
@@ -45,18 +51,44 @@ static const palette_t PALETTES[] = {
     {"SYNTHWAVE", {RGB(56, 26, 104), RGB(96, 48, 160), RGB(168, 124, 232), RGB(96, 220, 255), RGB(255, 84, 222)}},
 };
 #define NPALETTES (sizeof(PALETTES) / sizeof(PALETTES[0]))
-/* BoopBox 1.1.0: SYNTHWAVE (after MONO) is more than five steps: as a theme, its own background (night indigo), accent
- * (cyan), the tracks' colours (cyan, magenta, sunset orange, violet) and the full screens' greys (purples). An older
- * firmware reads its number as out of range and starts on MONO */
-#define PAL_SYNTH 5u
-#define SYNTH_BG RGB(16, 4, 40)
+#define PAL_ISFAHAN 0u
+#define PAL_PERS_N 4u
+#define PAL_SYNTH 9u
+typedef struct {
+    uint16_t bg, hi;
+    uint16_t trk[4], trk2[4], g[4];
+} rich_pal_t;
+static const rich_pal_t PERS_RICH[PAL_PERS_N] = {
+    /* ISFAHAN: Deep Lapis, Firoozeh Turquoise, Pomegranate Crimson, Saffron Gold, Jade Emerald */
+    {RGB(9, 20, 43), RGB(245, 196, 67),
+     {RGB(20, 200, 200), RGB(230, 57, 86), RGB(245, 196, 67), RGB(40, 199, 123)},
+     {RGB(92, 224, 232), RGB(248, 118, 142), RGB(255, 224, 128), RGB(112, 226, 174)},
+     {RGB(20, 38, 72), RGB(38, 64, 106), RGB(118, 152, 186), RGB(220, 228, 232)}},
+    /* SHIRAZ: Deep Wine, Gol-e Mohammadi Rose, Saffron Gold, Pistachio Jade, Lapis Azure */
+    {RGB(26, 9, 24), RGB(244, 190, 59),
+     {RGB(232, 93, 138), RGB(244, 190, 59), RGB(62, 194, 148), RGB(72, 148, 238)},
+     {RGB(248, 154, 186), RGB(255, 218, 120), RGB(128, 224, 188), RGB(144, 192, 252)},
+     {RGB(46, 18, 42), RGB(80, 36, 70), RGB(166, 118, 150), RGB(236, 212, 222)}},
+    /* PERSEPOLIS: Obsidian Stone, Achaemenid Terracotta, Turquoise Inlay, Burnished Gold, Warm Ivory */
+    {RGB(22, 16, 12), RGB(240, 184, 56),
+     {RGB(232, 120, 64), RGB(32, 190, 188), RGB(240, 184, 56), RGB(226, 206, 174)},
+     {RGB(248, 166, 114), RGB(108, 222, 218), RGB(255, 216, 118), RGB(248, 238, 220)},
+     {RGB(42, 30, 22), RGB(76, 54, 40), RGB(162, 128, 102), RGB(238, 218, 192)}},
+    /* SAFAVID: Deep Forest, Shah Abbasi Emerald, Ruby Crimson, Illuminated Gold, Cobalt */
+    {RGB(8, 28, 22), RGB(245, 204, 76),
+     {RGB(34, 201, 132), RGB(228, 62, 92), RGB(245, 204, 76), RGB(64, 142, 238)},
+     {RGB(108, 228, 178), RGB(248, 128, 150), RGB(255, 228, 136), RGB(138, 188, 252)},
+     {RGB(16, 48, 38), RGB(32, 78, 62), RGB(118, 168, 146), RGB(218, 236, 222)}},
+};
+static const uint16_t SYNTH_BG = RGB(16, 4, 40);
 #define SYNTH_HI RGB(128, 252, 255)
 static const uint16_t SYNTH_TRK[4] = {RGB(0, 228, 255), RGB(255, 44, 212), RGB(255, 140, 56), RGB(160, 96, 255)};
 static const uint16_t SYNTH_G[4] = {RGB(36, 18, 70), RGB(70, 38, 122), RGB(150, 118, 210), RGB(214, 196, 244)};
 /* tracks 5..8: colours of their own (periwinkle, rose, gold, orchid), not 1..4 lightened: a pale cyan dimmed went grey */
 static const uint16_t SYNTH_TRK2[4] = {RGB(110, 140, 255), RGB(255, 112, 168), RGB(255, 214, 90), RGB(224, 128, 255)};
 #define SYNTH_SUN RGB(255, 150, 60)              /* the sunset's bottom: large values fade pink -> orange */
-static uint8_t pal_neon;                         /* (1.1.0) SYNTHWAVE shown: the neon touches (gradients, rules, grid, sun) */
+static uint8_t pal_neon;                         /* (1.1.0) SYNTHWAVE shown: the neon touches */
+static uint8_t pal_pers;                         /* PersianBox: 1..4 when a Persian palette is active */
 static uint16_t pal[5];
 #define C_LINE pal[0]                /* 1 rules, separators */
 #define C_DIM pal[1]                 /* 2 inactive, empty steps, units */
@@ -187,26 +219,26 @@ static uint16_t ui_shade(uint32_t c)
 
 static void palette_set(uint32_t i)              /* built-in palette i, or the theme when it is chosen (2.7) */
 {
-    uint32_t k;
-    int cu = theme_shown(), sw = !cu && i % NPALETTES == PAL_SYNTH;
+    uint32_t k, idx = i % NPALETTES;
+    int cu = theme_shown(), pr = !cu && idx < PAL_PERS_N, sw = !cu && idx == PAL_SYNTH;
     for (k = 0; k < 5u; k++)
-        pal[k] = cu ? theme.c[k] : PALETTES[i % NPALETTES].c[k];
-    pal_bg = cu ? theme.bg : sw ? SYNTH_BG : 0u;
-    pal_hi = cu ? theme.hi : sw ? SYNTH_HI : 0xFFFFu;
+        pal[k] = cu ? theme.c[k] : PALETTES[idx].c[k];
+    pal_bg = cu ? theme.bg : pr ? PERS_RICH[idx].bg : sw ? SYNTH_BG : 0u;
+    pal_hi = cu ? theme.hi : pr ? PERS_RICH[idx].hi : sw ? SYNTH_HI : 0xFFFFu;
     for (k = 0; k < 4u; k++)
-        ui_g[k] = sw ? SYNTH_G[k] : ui_gray(UI_G_DEF[k]);
+        ui_g[k] = pr ? PERS_RICH[idx].g[k] : sw ? SYNTH_G[k] : ui_gray(UI_G_DEF[k]);
     for (k = 0; k < 4u; k++) {
-        uint16_t t = cu ? theme.trk[k] : SYNTH_TRK[k];
-        UI_COL[k] = cu || sw ? t : UI_COL_DEF[k];
-        UI_MID[k] = cu || sw ? rgb565_scale(t, 2u, 3u) : UI_MID_DEF[k];
-        UI_DIM[k] = cu || sw ? rgb565_scale(t, 1u, 3u) : UI_DIM_DEF[k];
-        UI_COL[k + 4u] = sw ? SYNTH_TRK2[k] : ui_shade(UI_COL[k]);   /* tracks 5..8: a shade of 1..4 */
+        uint16_t t = cu ? theme.trk[k] : pr ? PERS_RICH[idx].trk[k] : SYNTH_TRK[k];
+        UI_COL[k] = cu || pr || sw ? t : UI_COL_DEF[k];
+        UI_MID[k] = cu || pr || sw ? rgb565_scale(t, 2u, 3u) : UI_MID_DEF[k];
+        UI_DIM[k] = cu || pr || sw ? rgb565_scale(t, 1u, 3u) : UI_DIM_DEF[k];
+        UI_COL[k + 4u] = pr ? PERS_RICH[idx].trk2[k] : sw ? SYNTH_TRK2[k] : ui_shade(UI_COL[k]);
         UI_MID[k + 4u] = rgb565_scale(UI_COL[k + 4u], 2u, 3u);
         UI_DIM[k + 4u] = rgb565_scale(UI_COL[k + 4u], 1u, 3u);
     }
     pal_neon = (uint8_t)sw;
-    if (sw)                                             /* SYNTHWAVE: two thirds and two fifths of the way over the indigo
-                                                         * (not toward black: a dark magenta tile hid its letter) */
+    pal_pers = (uint8_t)(pr ? idx + 1u : 0u);
+    if (pr || sw)
         for (k = 0; k < 8u; k++) {
             UI_MID[k] = rgb565_over(UI_COL[k], 2u, 3u);
             UI_DIM[k] = rgb565_over(UI_COL[k], 2u, 5u);

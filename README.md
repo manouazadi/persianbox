@@ -1,3 +1,18 @@
+# PersianBox (`PERSIANBOX 1.0.0`)
+
+**A Persian, Ottoman/Turkish & Arabic microtonal groovebox mod of [BoopBox](https://github.com/Josh-McFarlin/boopbox) for the M-VAVE / Hügelton FM-1.**
+
+- **76 Scales across 4 Traditions**: 16 Western (`0..15`), 16 Persian *Dastgahha/Avazha* (`16..31`, *koron/sori*), 24 Ottoman/Turkish *Makamlar* (`32..55`, exact 53-TET Holdrian commas), 20 Arabic *Maqamat* (`56..75`, 24-TET quarter-tones).
+- **True Sub-Cent Microtonal Engine**: Live `TRAD / 24TET / 12TET` tuning switch (`SEL 2 → TUNE`) across all 13 engines via BoopBox's `1/4096`-semitone pitch pipeline.
+- **Oriental & Eastern Key Controls**: `ORIENT` chromatic microtonal scale-tuner + `WHITE` scale-walk with black-key *koron* (−50¢), *sori* (+50¢), *Dem* drone latch, *Shahid* upper-jins shift, and octave pedal; hold `SEL` + black keys `1–4` to jump straight between `WEST / PERS / TURK / ARAB` banks.
+- **12 Modal Chord Voicings & Harmony Modes**: `DEM`, `QUARTL`, `QUINTL`, `JINS`, `MAQAM`, `ANDAL` + Western voicings; `HF_DEM` and `HF_SHAHID` harmony follow modes; 8 curated modal progressions.
+- **8 Odd-Meter Usul / Iqa' / Reng Drum Generators**: *Shirin 6/8* (12), *Türk Aksağı 5/8* (10), *Devr-i Hindi 7/8* (14), *Karşılama 9/8* (18), *Sama'i 10/8* (20), *Maqsum*, *Baladi*, *Çiftetelli*.
+- **16th-c. to Modern Instruments**: New zero-extra-RAM `PM_BOW` (Kamancheh, Kemenche, 16th-c. Rebab, Yaylı Tanbur) & `PM_REED` (Ney, Duduk, 16th-c. Zurna) physical models, microtonal `PM_SYMP` sympathetic tunings, 23 `PHYS` presets, 6 Eastern `FM6` patches, 4 `ANALOG` & 3 `VOICE` Eastern presets, 3 Middle Eastern drum kits (`PERSIAN`, `OTTOMAN`, `ARABIC`), and a compact 119 KB CC0 Middle Eastern PCM sample pack (**~139 KB free FM-1 XIP flash**).
+- **Persian Visual Identity**: 4 selectable multi-color palettes (**Isfahan Turquoise** default, **Shiraz Rose & Gold**, **Persepolis Terracotta**, **Safavid Emerald**), procedural *Shamseh / Girih* Iwan arch boot splash, 6 palette-aware Persian visualiser modes (`SHAMSEH` mandala, `ISFAHAN`, `PERSEPOLIS`, `CARAVAN`, `MAQAM KEYS`, `NIGHT ARCH`), and matching Persian Web Editor & Emulator UI.
+- **Clean Boot Groove**: Powers on in Persian *Dastgah-e Shur* (root D) with a 12-step 6/8 *Shirin Reng* starter groove on Track 4.
+
+---
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="project/assets/logo/boopbox-logo.png"><img src="project/assets/logo/boopbox-logo-black.png" alt="BoopBox" width="420"></picture></p>
 
 <p align="center"><b>A live groovebox firmware for the M-VAVE FM-1 — for any style.</b><br>

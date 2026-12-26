@@ -222,6 +222,13 @@ static const preset_t FORMANT_PRESETS[] = {
      XP(P_LD_AMP + 1, 18, P_LRATE + 1, 80, P_LFADE + 1, 60)},
     {"ROBOT", {40, 40, 0, 0, 127, 0, 110, 0}, {0, 60, 110, 20}, 0, 1, FX(10, 0, 20, 15), XP(P_GLIDE + 1, 20)},
     {"VOX PAD", {20, 100, 110, 0, 50, 30, 60, 10}, {80, 90, 118, 90}, 0, 0, FX(0, 60, 15, 70)},
+    /* PersianBox: vocal/breath taqsim textures */
+    {"NEY BREATH", {96, 112, 24, 0, 28, 96, 52, 12}, {44, 96, 122, 82}, 0, 1,
+     FX(0, 28, 38, 76), XP(P_GLIDE + 1, 42, P_LD_PIT + 1, 2, P_LRATE + 1, 78, P_LFADE + 1, 48)},
+    {"SUFI CHOIR", {12, 86, 48, 0, 42, 46, 68, 14}, {96, 104, 124, 108}, 0, 0,
+     FX(0, 68, 28, 88)},
+    {"TAQSIM PAD", {54, 108, 74, 0, 52, 34, 62, 18}, {86, 98, 122, 96}, 0, 0,
+     FX(0, 56, 32, 82)},
 };
 
 static const engine_t ENG_FORMANT = {

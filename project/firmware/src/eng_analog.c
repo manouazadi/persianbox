@@ -156,6 +156,15 @@ static const preset_t ANALOG_PRESETS[] = {
      XP(P_LD_PIT + 1, 1, P_LRATE + 1, 80, P_LFADE + 1, 60, P_GLIDE + 1, 30)},
     {"SAW BASS", {0, 6, 64, 0, 52, 30, 40, 64}, {0, 60, 60, 20}, 30, 1, FX(8, 0, 0, 4), XP(P_TRANS + 1, -24)},
     {"SINE PAD", {3, 10, 64, 4, 90, 0, 0, 32}, {80, 90, 118, 90}, 0, 0, FX(0, 60, 20, 65)},
+    /* PersianBox: modern Oriental & 70s Tehran/Istanbul psych-fusion */
+    {"ORIENT LD", {0, 8, 42, 6, 86, 48, 22, 72}, {6, 80, 118, 36}, 18, 1,
+     FX(14, 18, 34, 44), XP(P_GLIDE + 1, 46, P_GLMODE + 1, 1, P_LD_PIT + 1, 3, P_LRATE + 1, 82)},
+    {"ARAB STR", {0, 18, 96, 0, 78, 14, 8, 48}, {52, 88, 120, 68}, 0, 0,
+     FX(0, 64, 24, 72), XP(P_LD_PIT + 1, 2, P_LRATE + 1, 76, P_LFADE + 1, 56)},
+    {"PSYCH BASS", {1, 10, 70, 0, 60, 54, 48, 64}, {0, 72, 92, 26}, 40, 1,
+     FX(26, 20, 18, 16), XP(P_GLIDE + 1, 28, P_TRANS + 1, -12)},
+    {"DEM DRONE", {3, 14, 84, 8, 56, 22, 16, 40}, {88, 104, 127, 108}, 0, 0,
+     FX(0, 48, 28, 80), XP(P_TRANS + 1, -12, P_LD_FLT + 1, 18, P_LRATE + 1, 28)},
 };
 
 /* (after Clipper 1.2) UNISON (voice.c unison_spread): both oscillators moved by r (Q32) of a turn of the note,

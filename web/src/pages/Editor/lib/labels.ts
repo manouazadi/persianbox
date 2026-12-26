@@ -86,9 +86,18 @@ export const LABELS: Record<string, Label> = {
   ORD: ['Note order', 'NOTE: low to high; PLAY: the order you pressed them.'],
   /* key and chords */
   ROOT: ['Key', 'The root note of the scale.'],
-  SCL: ['Scale', 'The scale notes snap to (CHR: chromatic, every note).'],
-  QNT: ['Quantise to scale', 'Notes played or sequenced snap to the scale.'],
-  CHORD: ['Chord', 'Each note plays a chord of this kind.'],
+  SCL: [
+    'Scale',
+    '76 scales across Western, Persian (Dastgah/Avaz), Ottoman/Turkish (53-TET), and Arabic (24-TET).',
+  ],
+  QNT: [
+    'Quantise to scale',
+    'OFF: 12-TET chromatic. SNAP/WHITE: scale-mapped. ORIENT: chromatic keys with active microtones.',
+  ],
+  CHORD: [
+    'Chord',
+    '12 voicings including DEM drone, QUARTL, QUINTL, JINS, MAQAM, and ANDAL.',
+  ],
   TRN: ['Transpose', 'Moves every note up or down, in semitones.'],
   STRUM: [
     'Strum',

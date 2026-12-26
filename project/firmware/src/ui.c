@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "BOOPBOX 1.9.10"  /* the beat machine firmware for the FM-1 (based on SLOOP 2.8.3 and Felucca; 2.8.4 fixes) */
+#define FELUCCA_VERSION "PERSIANBOX 1.0.0"  /* Persian, Ottoman/Turkish & Arabic microtonal groovebox mod for the FM-1 */
 #endif
 static void project_save(uint32_t slot);
 static void arrangement_save(void);
@@ -904,7 +904,8 @@ UI_SMALL static void track_defaults_steps(track_t *t) { steps_clear(t); }
 UI_SMALL static int param_kept(uint32_t i)
 {
     return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_SLEN && i <= P_SGATE) ||
-           (i >= P_ROOT && i <= P_QUANT) || i == P_CHORD || i == P_TFLT || i == P_STRUM || i == P_VLEAD;
+           (i >= P_ROOT && i <= P_QUANT) || i == P_CHORD || i == P_TFLT || i == P_STRUM || i == P_VLEAD ||
+           i == P_TMODE;
 }
 
 /* preset pi of the engine the track asked for: the whole sound (not the pattern parameters) */

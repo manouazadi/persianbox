@@ -21,7 +21,7 @@
                                                      * the others */
 #endif
 #define VIS_HAS(s) ((FELUCCA_VIS_STYLES >> (s)) & 1u)
-static const char *const VIS_NAME[VIS_N] = {"PALMS", "NIGHT DRIVE", "HORIZON", "FLYOVER", "DENSE CITY", "KEY CITY"};
+static const char *const VIS_NAME[VIS_N] = {"SHAMSEH", "ISFAHAN", "PERSEPOLIS", "CARAVAN", "MAQAM KEYS", "NIGHT ARCH"};
 /* vis_on, vis_shown_last, vis_name_t: ui_draw.c; vis_style: panel.c (kept with the settings, taken modulo VIS_N) */
 #define VIS_FFT 512u
 #define VIS_FLY 16u                                 /* FLYOVER: the spectrum's last 16 rows */
@@ -51,10 +51,11 @@ static struct {
 /* the spectrum's 32 bands: bins of the 512-point FFT at 22 050 Hz (43 Hz each), 40 Hz .. 10 kHz */
 static const uint8_t VIS_EDGE[33] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 25, 29, 35,
                                      41, 49, 58, 69, 82, 98, 116, 138, 164, 195, 232};
-#define V_CYAN RGB(40, 220, 255)
-#define V_PINK RGB(230, 50, 170)
-#define V_GOLD RGB(255, 220, 70)
-#define V_FLOOR RGB(8, 0, 18)
+/* PersianBox: visualiser accents follow the active theme (ISFAHAN / SHIRAZ / PERSEPOLIS / SAFAVID / SYNTHWAVE) */
+#define V_CYAN (pal[3] ? pal[3] : RGB(20, 200, 200))
+#define V_PINK (UI_COL[1] ? UI_COL[1] : RGB(230, 57, 86))
+#define V_GOLD (pal_hi ? pal_hi : RGB(245, 196, 67))
+#define V_FLOOR (pal_bg ? pal_bg : RGB(9, 20, 43))
 
 UI_SMALL static int vis_shown(void) { return vis_on && !ui.home && !ui.menu && cur_page()->scope == SC_TRK; }
 UI_SMALL static void vis_step(uint32_t dir)         /* vis_style on to the next style built in (dir 1 or VIS_N - 1) */
@@ -449,7 +450,7 @@ UI_SMALL static void vis_shapes(const int8_t (*p)[9], uint32_t n, int32_t ox, in
     }
 }
 /* NIGHT DRIVE's car from behind, at (cx, by): the body, then its lights and window, then the wing */
-static const uint16_t VIS_CARPAL[11] = {RGB(6, 0, 12), RGB(10, 6, 14), RGB(46, 16, 72), RGB(28, 8, 46), V_CYAN,
+static const uint16_t VIS_CARPAL[11] = {RGB(6, 0, 12), RGB(10, 6, 14), RGB(46, 16, 72), RGB(28, 8, 46), RGB(20, 200, 200),
                                         RGB(230, 230, 240), RGB(20, 10, 30), RGB(70, 70, 80), RGB(30, 10, 50),
                                         RGB(36, 12, 58), RGB(28, 155, 179)};
 static const int8_t VIS_CAR[16][9] = {
@@ -486,7 +487,7 @@ UI_SMALL static void vis_drive(void)
     int32_t i, j;
     vis_sky(0, 120, RGB(5, 0, 25), RGB(70, 10, 70));
     vis_stars(40u, 80u, 2u);
-    vis_sun(120, 104, 40, 120, V_GOLD, RGB(255, 50, 130));
+    vis_sun(120, 104, 40, 120, V_GOLD, V_PINK);
     for (i = 0; i < 30; i++) {                      /* a building a band */
         int32_t k = i * 32 / 30, h = 6 + vs.bar[k] * 62 / 1000, ch = 6 + vs.cap[k] * 62 / 1000, x = i * 8;
         uint32_t s = (uint32_t)i * 977u;
@@ -840,6 +841,47 @@ UI_SMALL static void vis_keycity(void)
         }
 }
 
+/* PersianBox: audio-reactive rotating 8-pointed Persian Shamseh geometric star mandala */
+UI_SMALL static void vis_shamseh(void)
+{
+    uint32_t k, c;
+    int32_t base_r = 26 + (vs.mlv * 20) / 1000 + (vs.kick ? 8 : 0);
+    uint32_t rot = (vs.drv >> 2) & 1023u;
+    cv_rect(0, 0, 240, 240, V_FLOOR);
+    /* Outer Girih radial spectrum rays */
+    for (k = 0; k < 32u; k++) {
+        uint32_t a = (k * 32u + rot) & 1023u;
+        int32_t b = vs.bar[k & 31u];
+        int32_t r1 = base_r + 18;
+        int32_t r2 = r1 + 6 + (b * 40) / 1000;
+        vis_wline(120 + (icos(a) * r1 >> 15), 120 + (isin(a) * r1 >> 15),
+                  120 + (icos(a) * r2 >> 15), 120 + (isin(a) * r2 >> 15),
+                  2, (k & 1u) ? V_CYAN : V_GOLD);
+    }
+    /* Two interlocking rotated squares forming a Persian 8-pointed star (Rub el Hizb) */
+    for (k = 0; k < 2u; k++) {
+        uint32_t off = rot + k * 128u;
+        int32_t sr = base_r + 6 + (k ? 4 : 0);
+        for (c = 0; c < 4u; c++) {
+            uint32_t a0 = (off + c * 256u) & 1023u;
+            uint32_t a1 = (off + ((c + 1u) & 3u) * 256u) & 1023u;
+            vis_wline(120 + (icos(a0) * sr >> 15), 120 + (isin(a0) * sr >> 15),
+                      120 + (icos(a1) * sr >> 15), 120 + (isin(a1) * sr >> 15),
+                      2, k ? V_CYAN : V_GOLD);
+        }
+    }
+    /* Inner rotating 8-petal rosette */
+    for (k = 0; k < 16u; k++) {
+        uint32_t a0 = ((k * 64u) - (rot * 2u)) & 1023u;
+        uint32_t a1 = (a0 + 64u) & 1023u;
+        int32_t ri = (k & 1u) ? (base_r * 3) / 5 : (base_r / 3);
+        int32_t rj = (k & 1u) ? (base_r / 3) : (base_r * 3) / 5;
+        vis_wline(120 + (icos(a0) * ri >> 15), 120 + (isin(a0) * ri >> 15),
+                  120 + (icos(a1) * rj >> 15), 120 + (isin(a1) * rj >> 15),
+                  2, (k & 2u) ? V_PINK : V_GOLD);
+    }
+}
+
 /* the visualiser, every other frame: the update, then both bands */
 UI_SMALL static void vis_draw(void)
 {
@@ -855,7 +897,7 @@ UI_SMALL static void vis_draw(void)
         cv_begin(240, 120, C_BLACK);
         cv_oy = -(int32_t)(pass * 120u);
         switch (vis_style % VIS_N) {
-        case 0: if (VIS_HAS(0)) vis_palms(); break;
+        case 0: if (VIS_HAS(0)) vis_shamseh(); break;
         case 1: if (VIS_HAS(1)) vis_drive(); break;
         case 2: if (VIS_HAS(2)) vis_horizon(); break;
         case 3: if (VIS_HAS(3)) vis_flyover(); break;
