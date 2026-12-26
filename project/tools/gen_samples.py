@@ -38,18 +38,17 @@ from sampleio import detect_hz, hz_to_midi, ima_encode, key_split, onset, peak, 
 SRC = Path(__file__).resolve().parents[1]
 GENDIR = SRC / "build" / "genwav"
 CACHE = SRC / "build" / "gen_samples.cache"
-CC0 = SRC / "assets" / "samples-cc0"
+CC0 = SRC / "assets" / "samples-persian"
 TR = 22050                                   # stored sample rate
 
 # set -> kind ("oneshot" decaying, "sus" looped sustain, "piano" its attack then a steady loop that the
 # envelope fades, "kit" one sample per key).
 # The other slots are user sets loaded from the web editor.
-CC0_SETS = [("PIANO", "piano"), ("BASS", "oneshot"), ("VIBES", "oneshot"), ("HORNS", "oneshot"),
-            ("STRGS", "oneshot"), ("FLUTE", "sus"), ("SCRCH", "oneshot"), ("KIT", "kit")]
+CC0_SETS = [("OUD", "oneshot"), ("SANTUR", "oneshot"), ("NEY", "sus"), ("QANUN", "oneshot"), ("KIT", "kit")]
 MEASURED_TUNING = ()                         # sets recorded off A440 (measured near the named note)
 # the TRAINER build (FELUCCA_TRAINER=1): these sets are left out to make room for the lessons; the sets after them move
 # down (the header's SMPS_* defines say where each set is, SMP_PRESET_* where its preset is)
-TRAINER_DROP = ("HORNS", "STRGS", "SCRCH")
+TRAINER_DROP = ("QANUN",)
 
 
 def trainer():
@@ -58,20 +57,17 @@ def trainer():
 # the preset of each set: name, {SET (filled in), TUNE, BITS, LOOP (filled in), CUT, -, DRV, -}, env, mono,
 # sends (DIST, CHORUS, DELAY, REVERB), more (track parameter, value) pairs (preset_t.x)
 SET_PRESETS = {
-    "PIANO": ("GRAND PNO", [0, 0, 0, 0, 127, 0, 0, 0], (0, 110, 0, 58), 0, (0, 6, 8, 24), ()),
-    "BASS": ("UP BASS", [0, 0, 0, 0, 118, 0, 12, 0], (0, 127, 127, 26), 1, (0, 0, 0, 4), ()),
-    "VIBES": ("VIBES", [0, 0, 0, 0, 127, 0, 0, 0], (0, 127, 127, 72), 0, (0, 24, 22, 30), ("P_LD_AMP", 18, "P_LRATE", 86)),
-    "HORNS": ("HORN STAB", [0, 0, 0, 0, 120, 0, 20, 0], (0, 127, 127, 22), 0, (8, 0, 14, 18), ()),
-    "STRGS": ("STRING STB", [0, 0, 0, 0, 122, 0, 10, 0], (0, 127, 127, 26), 0, (0, 10, 12, 24), ()),
-    "FLUTE": ("LOFI FLUTE", [0, 0, 12, 0, 100, 0, 0, 0], (12, 80, 120, 60), 1, (0, 16, 26, 30), ("P_LD_PIT", 1, "P_LRATE", 89, "P_LFADE", 40)),
-    "SCRCH": ("SCRATCH", [0, 0, 0, 0, 127, 0, 8, 0], (0, 127, 127, 18), 0, (0, 0, 0, 0), ()),
-    "PERC": ("GM KIT", [0, 0, 0, 0, 127, 0, 0, 0], (0, 127, 127, 60), 0, (0, 0, 0, 6), ()),
+    "OUD": ("BARBAT OUD", [0, 0, 0, 0, 120, 0, 8, 0], (0, 118, 0, 56), 0, (0, 8, 18, 36), ()),
+    "SANTUR": ("SANTUR SMP", [0, 0, 0, 0, 127, 0, 0, 0], (0, 112, 0, 62), 0, (0, 18, 26, 44), ()),
+    "NEY": ("PERS NEY", [0, 0, 0, 0, 108, 0, 0, 0], (14, 90, 120, 64), 1, (0, 14, 28, 48), ("P_LD_PIT", 1, "P_LRATE", 82, "P_LFADE", 36)),
+    "QANUN": ("QANUN SMP", [0, 0, 0, 0, 127, 0, 4, 0], (0, 104, 0, 52), 0, (0, 12, 22, 36), ()),
+    "PERC": ("EAST KIT", [0, 0, 0, 0, 127, 0, 0, 0], (0, 127, 127, 60), 0, (0, 0, 0, 14), ()),
 }
 # more presets on a set: (set, name, E[], env, mono, sends, more)
 EXTRA_PRESETS = [
-    ("PIANO", "DUSTY PNO", [0, 0, 34, 0, 96, 0, 24, 0], (0, 98, 0, 52), 0, (0, 8, 10, 22), ()),
-    ("PIANO", "LOFI KEYS", [0, 0, 45, 0, 78, 0, 30, 0], (0, 108, 0, 60), 0, (0, 30, 18, 34), ("P_LD_PIT", 1, "P_LRATE", 38)),
-    ("BASS", "DEEP BASS", [0, -12, 0, 0, 90, 0, 40, 0], (0, 127, 127, 30), 1, (0, 0, 0, 0), ()),
+    ("OUD", "DEEP OUD", [0, -12, 12, 0, 92, 0, 18, 0], (0, 122, 0, 44), 1, (0, 0, 12, 32), ()),
+    ("SANTUR", "DUST SNTR", [0, 0, 38, 0, 82, 0, 22, 0], (0, 108, 0, 66), 0, (0, 26, 24, 48), ("P_LD_PIT", 1, "P_LRATE", 36)),
+    ("NEY", "SUFI NEY", [0, -12, 8, 0, 84, 0, 8, 0], (30, 100, 120, 84), 1, (0, 20, 38, 66), ("P_LD_PIT", 2, "P_LRATE", 74, "P_LFADE", 48)),
 ]
 
 KIT_BASE = 53                     # F3, the lowest FM-1 key

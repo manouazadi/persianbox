@@ -272,7 +272,7 @@ static void t_eval(void)
             uint32_t n;
             comp_eval(t, 0, 0, 8, &e);
             n = comp_note(t, 64, &e);
-            inscale &= ((SCALE_MASK[1] >> (n % 12u)) & 1u) != 0u;
+            inscale &= ((maqam_mask(1u) >> (n % 12u)) & 1u) != 0u;
             near &= n >= 60u && n <= 67u;
         }
         check(inscale && near, "RAND 2: in the scale, within two degrees of E (C..G)");

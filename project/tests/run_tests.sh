@@ -403,6 +403,10 @@ fi
 
 # the browser audio preview (web editor): the same engines in WASM as on the host, when it is built
 # (python3 tools/build_preview.py: Emscripten, or clang + wasm-ld)
+# the PersianBox microtonal & physical modeling unit tests
+run "PersianBox: 76 scales, 53-TET commas, 24-TET, Persian koron/sori" sh -c 'cc -O2 -Ifirmware/src tests/maqam_test.c -lm -o "$OUT/maqam_test" && "$OUT/maqam_test"'
+run "PersianBox: PM_BOW & PM_REED DSP stability and zero extra RAM" sh -c 'cc -O2 -Ifirmware/src -include math.h tests/phys_east_test.c -lm -o "$OUT/phys_east_test" && "$OUT/phys_east_test"'
+
 if [ -f build/preview/boopbox-preview.wasm ]; then
     run "the editor's audio preview: WASM == host, all 12 engines" sh tests/run_preview_tests.sh
 fi

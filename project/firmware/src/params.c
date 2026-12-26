@@ -44,12 +44,12 @@ static const char *const N_DIV[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T"};
 static const char *const N_SDIV[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T", "1/2", "1BAR", "2BAR"};   /* core.h div_units */
 static const char *const N_DLY[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T", "1/8D", "1/16D", "1/4D"};   /* core.h dly_units
                                                                           * (2.6: 1/4D, after Felucca 1.5.1) */
-static const char *const N_SCALE[] = {"CHR", "MAJ", "MIN", "DOR", "MIX", "PEN", "MPEN", "HARM",
-                                    "PHRY", "LYD", "LOC", "MEL", "BLUES", "WHOLE", "DIMHW", "DIMWH"};
+/* N_SCALE[] comes from scales_maqam.h (76 scales: WEST / PERS / TURK / ARAB) */
 static const char *const N_ONOFF[] = {"OFF", "ON"};
 static const char *const N_CLKOUT[] = {"OFF", "OUT"};   /* 2.7, GLO > MIDI 3 > CLOCK: OUT, the MIDI clock out */
 static const char *const N_DRMAP[] = {"GM", "1-16"};   /* (2.7) GLO > MIDI 3: DR MAP */
-static const char *const N_QUANT[] = {"OFF", "SNAP", "WHITE"};   /* seq.c kb_map; 1 = SNAP as the old ON */
+static const char *const N_QUANT[] = {"OFF", "SNAP", "WHITE", "ORIENT"};   /* ORIENT: chromatic keys with active microtones */
+static const char *const N_TMODE[] = {"TRAD", "24TET", "12TET"};   /* PersianBox: microtonal tuning mode */
 static const char *const N_VOICE[] = {"POLY", "MONO", "LEG", "UNI"};   /* V_POLY .. V_UNISON */
 static const char *const N_GLMODE[] = {"RATE", "TIME"};
 static const char *const N_PRIO[] = {"LAST", "LOW", "HIGH"};
@@ -62,7 +62,8 @@ static const char *const N_SYNC[] = {"INT", "USB", "TRS"};   /* G_SYNC: the temp
 static const char *const N_GO[] = {"--", "GO"};
 static const char *const N_SLCR[] = {"OFF", "GATE", "STUT"};             /* SL_OFF .. SL_STUT (slicer.c) */
 static const char *const N_SLDIV[] = {"1/8", "1/16", "1/32", "8T", "16T", "32T"};   /* SL_DEN */
-static const char *const N_CHORD[] = {"OFF", "TRIAD", "7TH", "9TH", "SUS4", "POWER"};   /* seq.c CHORD_DEG */
+static const char *const N_CHORD[] = {"OFF", "TRIAD", "7TH", "9TH", "SUS4", "POWER",
+                                      "DEM", "QUARTL", "QUINTL", "JINS", "MAQAM", "ANDAL"};   /* seq.c CHORD_DEG */
 static const char *const N_ROLL[] = {"1/8", "1/16", "1/32", "32T", "1/64"};   /* seq.c ROLL_DEN */
 static const char *const N_ENGNAME[] = {"ANALOG", "DIGITAL", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN",
                                         "FM6", "PHYS", "NOISE", "OBERVAVE",
@@ -141,6 +142,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_LSYNC] = PE("SYNC", N_LSYNC, 0),           /* LFO 2: OFF = RATE, as before */
     [P_LTRIG] = PE("TRIG", N_LTRIG, 0),
     [P_LPOL] = PE("POL", N_LPOL, 0),
+    [P_TMODE] = PE("TUNE", N_TMODE, 0),
 };
 /* a preset's extra parameters (preset_t.x) into p, each clamped to its range */
 static void preset_extras(int16_t *p, const preset_t *pr)
@@ -279,17 +281,18 @@ CTL_SMALL static const param_desc_t *track_desc(const track_t *t, uint32_t id)
     return &TP[id];
 }
 
-/* the tracks at power-on and in a NEW project (kind, then the engine and preset, or the kit): bass, keys, lead, drums;
- * then a pad, a pluck, a lead and a second kit (eight tracks). Tracks 1..4 are the four-track SLOOP's */
+/* PersianBox power-on & NEW project tracks (kind, engine, preset/kit):
+ * 1: PHYS PERSIAN TAR, 2: PHYS PERSIAN NEY, 3: ANALOG DEM DRONE, 4: PERSIAN drum kit,
+ * 5: PHYS SANTUR, 6: PHYS KAMANCHEH, 7: ANALOG ORIENT LD, 8: ARABIC drum kit. */
 static const uint8_t TRK_DEF[NTRK][3] = {
-    {TK_SYNTH, 0, 0},                    /* ANALOG 808 BOOM */
-    {TK_SYNTH, 1, 0},                    /* DIGITAL RHODES */
-    {TK_SYNTH, 4, SMP_PRESET_LOFI_FLUTE},   /* SAMPLE LOFI FLUTE (its index: tools/gen_samples.py, the TRAINER moves it) */
-    {TK_DRUM, DRUM_DEFAULT_KIT, 0},      /* the 808 kit */
-    {TK_SYNTH, 0, 12},                   /* ANALOG WARM PAD */
-    {TK_SYNTH, 1, 9},                    /* DIGITAL KALIMBA */
-    {TK_SYNTH, 0, 16},                   /* ANALOG FAT LEAD */
-    {TK_DRUM, DRUM_SAMPLED + 1u, 0},     /* the 909 kit */
+    {TK_SYNTH, ENGI_PHYS, 0},            /* PERSIAN TAR */
+    {TK_SYNTH, ENGI_PHYS, 12},           /* PERSIAN NEY */
+    {TK_SYNTH, 0, 25},                   /* ANALOG DEM DRONE */
+    {TK_DRUM, DRUM_SAMPLED, 0},          /* PERSIAN kit (Tombak/Daf/Zang) */
+    {TK_SYNTH, ENGI_PHYS, 2},            /* SANTUR */
+    {TK_SYNTH, ENGI_PHYS, 8},            /* KAMANCHEH */
+    {TK_SYNTH, 0, 22},                   /* ANALOG ORIENT LD */
+    {TK_DRUM, DRUM_SAMPLED + 2u, 0},     /* ARABIC kit (Darbuka/Riq/Sagat) */
 };
 static uint32_t trk_def_kind(uint32_t i) { return TRK_DEF[i % NTRK][0]; }
 static uint32_t trk_def_engine(uint32_t i) { return trk_def_kind(i) == TK_SYNTH ? TRK_DEF[i % NTRK][1] : 0u; }

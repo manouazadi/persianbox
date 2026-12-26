@@ -881,8 +881,15 @@ CTL_SMALL static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             v->penv = (int16_t)(v->penv - ((v->penv * 590 + 32767) >> 15));
         if (!env && !m.amp0 && v->stage == 2 && !eng_sampled(e))
             continue;                                   /* held at a silent sustain (SUS 0): nothing to render */
-        {   /* the pitch in 1/4096 semitone: glide, LFO, the pitch envelope; the fraction goes into the increment */
-            int32_t q = (v->pitch_cur << 8) + v->pitch_frac + ((lfo * p[P_LD_PIT] * 3) >> 7) +
+        {   /* the pitch in 1/4096 semitone: glide, LFO, pitch env, plus PersianBox microtonal scale & live inflection */
+            int32_t mq = 0;
+            if (p[P_QUANT] != 0 || t->inflect_c != 0) {
+                int32_t mc = (p[P_QUANT] != 0 ? scale_cents_at((uint32_t)p[P_SCALE], (uint32_t)p[P_ROOT], v->note,
+                                                               (uint32_t)p[P_TMODE]) : 0) + (int32_t)t->inflect_c;
+                if (mc)
+                    mq = cents_to_q4096(mc);
+            }
+            int32_t q = (v->pitch_cur << 8) + v->pitch_frac + mq + ((lfo * p[P_LD_PIT] * 3) >> 7) +
                         ((v->penv * p[P_ED_PIT] * 3) >> 7) + bendq + at_pit;
             pitch = (q >> 8) + tune;
             m.pitch16 = clamp(pitch, 0, 2047);

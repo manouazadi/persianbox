@@ -767,6 +767,67 @@ const Emulator: React.FC = () => {
               </button>
             </div>
 
+            <h2 className="m-0 mt-8 mb-3 font-pixel text-[24px] leading-none text-yellow">
+              PERSIAN THEME
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['isfahan', 'Isfahan Turquoise', '#14c8c8'],
+                  ['shiraz', 'Shiraz Rose & Gold', '#e85d8a'],
+                  ['persepolis', 'Persepolis Terracotta', '#e87840'],
+                  ['safavid', 'Safavid Emerald', '#22c984'],
+                ] as const
+              ).map(([id, label, dot]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`${pixelPanel} flex min-h-10 cursor-pointer items-center gap-2 border-0 px-3 font-pixel text-[15px] text-fg hover:text-yellow`}
+                  onClick={() => {
+                    document.documentElement.dataset.persianTheme = id
+                  }}
+                >
+                  <span
+                    className="inline-block h-3 w-3 rounded-full"
+                    style={{ background: dot }}
+                  />
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <h2 className="m-0 mt-8 mb-3 font-pixel text-[24px] leading-none text-blue">
+              76 SCALES · 4 TRADITIONS
+            </h2>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3 text-[13px] leading-[1.65] text-body [&>div]:bg-tile [&>div]:p-3.5 [&>div]:shadow-[inset_0_0_0_3px_var(--line)]">
+              <div>
+                <b className="text-blue">Persian (16–31)</b>
+                <br />7 Dastgahha + 5 Avazha + 4 Safavid modes with koron/sori
+                microtones (Shur, Segah, Chahargah, Homayun, Mahur, Nava,
+                Esfahan, Dashti).
+              </div>
+              <div>
+                <b className="text-orange">Ottoman / Turkish (32–55)</b>
+                <br />
+                24 Makamlar in exact 53-TET Holdrian commas (Rast, Hicaz, Ussak,
+                Huseyni, Huzzam, Saba, Kurdi, Acemasir, Zirgule, Suzinak).
+              </div>
+              <div>
+                <b className="text-yellow">Arabic (56–75)</b>
+                <br />
+                20 Maqamat in 24-TET quarter-tones (Rast, Bayati, Hijaz,
+                Nahawand, Kurd, Saba, Sikah, Nakriz, Lami, Jiharkah).
+              </div>
+              <div>
+                <b className="text-green">Quick Hardware Jump</b>
+                <br />
+                Hold <b>SEL</b> + press black keys 1–4 (F#, G#, A#, C#) to jump
+                between WEST / PERS / TURK / ARAB banks. In <b>WHITE</b> mode,
+                black keys bend −50¢/+50¢, latch <b>Dem</b> drone, or shift to{' '}
+                <b>Shahid</b>.
+              </div>
+            </div>
+
             <h2 className="m-0 mt-10 mb-4 font-pixel text-[28px] leading-none text-green">
               HOW TO PLAY
             </h2>
@@ -808,11 +869,10 @@ const Emulator: React.FC = () => {
               </div>
             </div>
             <p className="mt-8 text-[13px] text-dim">
-              The panel is drawn, not photographed, to the FM-1's own layout and
-              proportions. Not here: USB and MIDI, USB audio, the web editor's
-              link, your own samples, the keys' own velocity sensing. After
-              JIANT FM's emulator.{' '}
-              <a href="../installer/">Install BoopBox on your FM-1</a> ·
+              PersianBox is a microtonal Persian, Ottoman/Turkish & Arabic mod
+              of <a href="https://github.com/Josh-McFarlin/boopbox">BoopBox</a>{' '}
+              for the Hügelton FM-1.{' '}
+              <a href="../installer/">Install PersianBox on your FM-1</a> ·
               GPL-3.0.
             </p>
           </>

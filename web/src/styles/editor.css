@@ -25,26 +25,27 @@
   unicode-range: U+EA00-EB09;
 }
 
-:root {
-  --bg: #160d2b;
-  --s1: #1d1238;
-  --s2: #2b1a52;
-  --s3: #4a3680;
-  --line: #3a2766;
-  --dim: #a28ad8;
-  --fg2: #ddd4fb;
-  --fg: #ffffff;
-  --red: #ff4d6d;
-  /* the tracks: cyan, magenta, sunset orange, violet; 5..8 periwinkle, rose, gold, orchid (gfx.c SYNTH_TRK, SYNTH_TRK2) */
-  --t1: #00e4ff;
-  --t2: #ff2cd4;
-  --t3: #ff8c38;
-  --t4: #a060ff;
+:root,
+:root[data-persian-theme='isfahan'] {
+  --bg: #09142b;
+  --s1: #0f2040;
+  --s2: #162e56;
+  --s3: #264878;
+  --line: #1f3e6e;
+  --dim: #7ea8c4;
+  --fg2: #d6e4f0;
+  --fg: #f7efe0;
+  --red: #e63956;
+  /* PersianBox Isfahan: Turquoise, Pomegranate Crimson, Saffron Gold, Jade Emerald */
+  --t1: #14c8c8;
+  --t2: #e63956;
+  --t3: #f5c443;
+  --t4: #28c77b;
   --trk: var(--t1);
-  --t5: #6e8cff;
-  --t6: #ff70a8;
-  --t7: #ffd65a;
-  --t8: #e080ff;
+  --t5: #5ce0e8;
+  --t6: #f8768e;
+  --t7: #ffe080;
+  --t8: #70e2ae;
   --acc: var(--t1);
   --font:
     'BoopBox Terminus', ui-monospace, 'Cascadia Mono', Menlo, Consolas,

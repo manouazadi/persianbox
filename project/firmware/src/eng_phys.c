@@ -34,11 +34,11 @@
 #include "phys_dsp.c"
 #include "phys_symp.c"
 
-enum { PM_MODAL, PM_STRING, PM_MEMB, PM_SYMP, PM_COUNT };
+enum { PM_MODAL, PM_STRING, PM_MEMB, PM_SYMP, PM_BOW, PM_REED, PM_COUNT };
 #define PHYS_POLY 3
 /* output: model 1.0 -> this (VOICE_FS scale), then a soft knee; per model (a strike of all the modes in
  * phase peaks high but is short) */
-static const int32_t PHYS_GAIN[PM_COUNT] = {56000, 48000, 135000, 36000};   /* (SLOOP 2.5: x2, x4, x1.5, x3: the
+static const int32_t PHYS_GAIN[PM_COUNT] = {56000, 48000, 135000, 36000, 62000, 58000};   /* (SLOOP 2.5: x2, x4, x1.5, x3: the
                                                                                * level of SLOOP's other engines) */
 
 typedef struct {
@@ -47,12 +47,14 @@ typedef struct {
         px_modal_t m;            /* MODAL, MEMB */
         px_string_t s;
         px_symp_t y;
+        px_bow_t b;              /* BOW: Kamancheh, Kemenche, Rebab */
+        px_reed_t r;             /* REED: Ney, Duduk, Zurna */
     } u;
 } phys_slot_t;
 
 
-static const char *const N_PHYS_MODEL[] = {"MODAL", "STRNG", "MEMB", "SYMP"};
-static const char *const N_PHYS_CHORD[] = {"OCT", "5TH", "4TH", "MAJ", "MIN", "SUS", "7TH", "ROOT", 0};
+static const char *const N_PHYS_MODEL[] = {"MODAL", "STRNG", "MEMB", "SYMP", "BOW", "REED"};
+static const char *const N_PHYS_CHORD[] = {"OCT", "5TH", "4TH", "MAJ", "MIN", "SUS", "7TH", "ROOT", "SHUR", "RAST", "HIJZ", "SEGH", 0};
 /* per model: STRC .. EXC under their own names (phys_desc; range and default as edit[], 0 = edit[]) */
 static const param_desc_t PHYS_D_HARM = {"HARM", F_PCT, 0, 127, 64, 0, 0};
 static const param_desc_t PHYS_D_BEND = {"BEND", F_PCT, 0, 127, 0, 0, 0};
@@ -70,9 +72,13 @@ CTL_SMALL static const param_desc_t *phys_desc(const track_t *t, uint32_t k)
 }
 
 /* SYMP: the sympathetic strings above the note, cents (CHRD's names) */
-static const int16_t PHYS_CHORDS[7][PX_NSYMP] = {
+static const int16_t PHYS_CHORDS[11][PX_NSYMP] = {
     {-1200, 1200, 2400}, {700, 1200, 1900}, {500, 1200, 1700}, {400, 700, 1200},
     {300, 700, 1200}, {200, 700, 1400}, {400, 700, 1000},
+    {150, 500, 700},     /* SHUR (E-koron, F, G) */
+    {350, 700, 1050},    /* RAST (E-koron, G, B-koron) */
+    {113, 385, 702},     /* HIJAZ (53-TET Ottoman) */
+    {350, 700, 850},     /* SEGAH (koron 3rd, 5th, 6th) */
 };
 static const int8_t PHYS_DETUNE[PX_NSYMP] = {1, -1, 0};   /* 1/16 semitone (6 cents): the strings beat a little */
 
@@ -83,7 +89,7 @@ static const int8_t PHYS_DETUNE[PX_NSYMP] = {1, -1, 0};   /* 1/16 semitone (6 ce
 #define PHYS_SLOT_BIG ((sizeof(phys_slot_t) + 7u) & ~7u)
 #define PHYS_SLOT_SMALL ((__builtin_offsetof(phys_slot_t, u) + sizeof(px_string_t) + 7u) & ~7u)
 #define PHYS_ARENA (2u * PHYS_SLOT_BIG > 3u * PHYS_SLOT_SMALL ? 2u * PHYS_SLOT_BIG : 3u * PHYS_SLOT_SMALL)
-_Static_assert(sizeof(px_modal_t) <= sizeof(px_string_t), "a small PHYS slot holds MODAL and MEMB too");
+_Static_assert(sizeof(px_modal_t) <= sizeof(px_string_t) && sizeof(px_bow_t) <= sizeof(px_string_t) && sizeof(px_reed_t) <= sizeof(px_string_t), "a small PHYS slot holds MODAL, MEMB, BOW, and REED");
 static uint8_t phys_lay[NTRK];          /* 1 + the layout the slots are in (0 small, 1 SYMP), 0 = none yet */
 static uint32_t phys_poly(const track_t *t)
 {
@@ -116,7 +122,7 @@ static phys_slot_t *phys_slot_of(track_t *t, voice_t *v)
 static void phys_reset(phys_slot_t *S, uint32_t md, uint32_t seed)
 {
     uint32_t i, *w = (uint32_t *)&S->u;
-    uint32_t n = md == PM_SYMP ? sizeof(px_symp_t) : md == PM_STRING ? sizeof(px_string_t) : sizeof(px_modal_t);
+    uint32_t n = md == PM_SYMP ? sizeof(px_symp_t) : md == PM_STRING ? sizeof(px_string_t) : md == PM_BOW ? sizeof(px_bow_t) : md == PM_REED ? sizeof(px_reed_t) : sizeof(px_modal_t);
     for (i = 0; i < n / 4u; i++)
         w[i] = 0;
     S->model = (uint8_t)md;
@@ -126,6 +132,12 @@ static void phys_reset(phys_slot_t *S, uint32_t md, uint32_t seed)
     case PM_SYMP:                                        /* (the main string is the union's px_string_t) */
         S->u.s.rng = seed;
         S->u.s.src = 1u << 30;
+        break;
+    case PM_BOW:
+        S->u.b.rng = seed;
+        break;
+    case PM_REED:
+        S->u.r.rng = seed;
         break;
     default:
         S->u.m.rng = seed;
@@ -146,6 +158,12 @@ CTL_SMALL static void phys_note_on(track_t *t, voice_t *v)
     case PM_MEMB:
         S->u.m.trig = 1;                                 /* a retrigger strikes the ringing body again */
         break;
+    case PM_BOW:
+        S->u.b.trig = 1;
+        break;
+    case PM_REED:
+        S->u.r.trig = 1;
+        break;
     default:                                             /* STRNG, SYMP */
         S->u.s.trig = 1;
         break;
@@ -155,11 +173,16 @@ CTL_SMALL static void phys_note_on(track_t *t, voice_t *v)
 /* SYMP: the sympathetic strings' pitches (cycles Q32) by CHRD: a chord above the note, or ROOT */
 static __attribute__((noinline)) void phys_symp_pitches(const track_t *t, const vmod_t *m, uint32_t *f)
 {
-    uint32_t c = (uint32_t)t->p[P_E1] >> 4, k;          /* 0..7 */
+    uint32_t c = ((uint32_t)t->p[P_E1] * 12u) >> 7, k;  /* 0..11 */
+    if (c >= 12u) c = 11u;
     for (k = 0; k < PX_NSYMP; k++) {
         int32_t p16 = PHYS_DETUNE[k];
-        p16 += c < 7u ? m->pitch16 + ((PHYS_CHORDS[c][k] * 41) >> 8)   /* cents -> 1/16 semitones (0.16) */
-                      : (48 + t->p[P_ROOT] + (k == 1u ? 7 : k == 2u ? 12 : 0)) * 16;
+        if (c == 7u)
+            p16 += (48 + t->p[P_ROOT] + (k == 1u ? 7 : k == 2u ? 12 : 0)) * 16;
+        else {
+            uint32_t ci = c < 7u ? c : c - 1u;
+            p16 += m->pitch16 + ((PHYS_CHORDS[ci][k] * 41) >> 8);
+        }
         f[k] = pitch_inc(clamp(p16, 0, 2047));
     }
 }
@@ -201,6 +224,14 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         px_string_run(&B, &S->u.s, ax, y, n);
         break;
     }
+    case PM_BOW: {
+        px_bow_run(&S->u.b, f0, strc, brit, damp, acc, bow, pos * 516, y, ax, n);
+        break;
+    }
+    case PM_REED: {
+        px_reed_run(&S->u.r, f0, strc, brit, damp, acc, bow, pos * 516, y, ax, n);
+        break;
+    }
     default: {                                           /* SYMP */
         px_string_blk_t B;
         uint32_t f[PX_NSYMP];
@@ -226,40 +257,31 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
 /* MODAL partials by STRC: 34 harmonic, 70 1 : 2.83 : 5.48 : 8.90 (a free bar, a chime: 1 : 2.76 : 5.40 : 8.93),
  * 98 1 : 3.57 : 7.65, 116 1 : 4.0 : 9.0 (a tuned bar: 1 : 4 : 10) */
 static const preset_t PHYS_PRESETS[] = {
-    /* name, {MODEL, STRC, BRIT, DAMP, POS, ACC, BOW, EXC}, {A D S R}, fenv, mono */
-    {"BELL TREE", {PM_MODAL, 70, 100, 106, 12, 100, 0, 6}, {0, 100, 127, 96}, 0, 0, FX(0, 20, 30, 60)},
-    {"MODAL BAR", {PM_MODAL, 116, 38, 40, 24, 90, 0, 30}, {0, 90, 127, 52}, 0, 0, FX(0, 0, 15, 30)},
-    {"STR PLUCK", {PM_STRING, 56, 72, 84, 40, 96, 0, 0}, {0, 100, 127, 58}, 0, 0, FX(0, 10, 30, 30)},
-    {"BOWED MTL", {PM_MODAL, 98, 70, 112, 10, 80, 90, 0}, {60, 90, 127, 90}, 0, 0, FX(0, 40, 20, 70)},
-    {"THUMB PNO", {PM_MODAL, 34, 16, 56, 100, 90, 0, 48}, {0, 100, 127, 60}, 0, 0, FX(0, 10, 20, 40)},
-    /* MEMB: {MODEL, HARM, BRIT, DAMP, POS, ACC, BEND, EXC} */
-    {"HAND DRUM", {PM_MEMB, 112, 76, 56, 44, 100, 14, 24}, {0, 100, 127, 64}, 0, 0, FX(0, 0, 10, 30)},
-    {"MEMB TOMS", {PM_MEMB, 0, 52, 40, 30, 100, 40, 30}, {0, 100, 127, 70}, 0, 0, FX(0, 0, 0, 40)},
-    /* SYMP: {MODEL, CHRD, BRIT, DAMP, SYMP, ACC, BUZZ, EXC} */
-    {"SITAR", {PM_SYMP, 127, 80, 88, 64, 100, 92, 0}, {0, 100, 127, 90}, 0, 0, FX(0, 10, 20, 50)},
-    {"PHYS HARP", {PM_SYMP, 8, 62, 74, 60, 90, 0, 0}, {0, 100, 127, 80}, 0, 0, FX(0, 20, 20, 60)},
-    /* SLOOP 2.5: more models. STRNG: {MODEL, STRC, BRIT, DAMP, POS, ACC, BOW, EXC} */
-    {"NYLON GTR", {PM_STRING, 40, 50, 80, 30, 80, 0, 10}, {0, 100, 127, 50}, 0, 0, FX(0, 10, 15, 35)},
-    {"STEEL GTR", {PM_STRING, 56, 85, 88, 22, 96, 0, 6}, {0, 100, 127, 56}, 0, 0, FX(0, 15, 18, 35)},
-    {"MUTED GTR", {PM_STRING, 50, 40, 55, 30, 90, 0, 20}, {0, 100, 127, 20}, 0, 0, FX(0, 0, 20, 20)},
-    {"PLUCK BASS", {PM_STRING, 60, 45, 74, 35, 100, 0, 8}, {0, 100, 127, 30}, 0, 1, FX(0, 0, 0, 6), XP(P_TRANS + 1, -12)},
-    {"KOTO", {PM_STRING, 20, 70, 82, 15, 96, 0, 4}, {0, 100, 127, 60}, 0, 0, FX(0, 10, 25, 45)},
-    {"BANJO", {PM_STRING, 70, 100, 60, 12, 110, 0, 12}, {0, 100, 127, 40}, 0, 0, FX(0, 0, 15, 25)},
-    {"CELLO BOW", {PM_MODAL, 34, 60, 110, 12, 70, 90, 0}, {60, 90, 127, 70}, 0, 0, FX(0, 20, 10, 55)},
-    /* SYMP: {MODEL, CHRD, BRIT, DAMP, SYMP, ACC, BUZZ, EXC} */
-    {"TANPURA", {PM_SYMP, 0, 70, 120, 90, 80, 110, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 10, 10, 60)},
-    /* MODAL: chimes, bells, bars, a glass bowl, a pan, a block */
-    {"CHIMES", {PM_MODAL, 70, 110, 118, 8, 110, 0, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 15, 25, 65)},
-    {"BIG BELL", {PM_MODAL, 80, 90, 124, 16, 120, 0, 8}, {0, 100, 127, 110}, 0, 0, FX(0, 10, 20, 70), XP(P_TRANS + 1, -12)},
-    {"VIBRA BAR", {PM_MODAL, 116, 60, 100, 20, 80, 0, 10}, {0, 100, 127, 70}, 0, 0, FX(0, 20, 15, 40),
-     XP(P_LD_AMP + 1, 20, P_LRATE + 1, 70)},
-    {"GLASS BOWL", {PM_MODAL, 98, 90, 120, 6, 60, 70, 0}, {70, 90, 127, 100}, 0, 0, FX(0, 30, 20, 75)},
-    {"STEEL PAN", {PM_MODAL, 36, 80, 90, 30, 100, 0, 20}, {0, 100, 127, 60}, 0, 0, FX(0, 10, 20, 35)},
-    {"WOOD BLOCK", {PM_MODAL, 116, 30, 35, 40, 110, 0, 60}, {0, 100, 127, 20}, 0, 0, FX(0, 0, 10, 20)},
-    /* MEMB: {MODEL, HARM, BRIT, DAMP, POS, ACC, BEND, EXC} */
-    {"TABLA", {PM_MEMB, 120, 70, 70, 50, 110, 20, 30}, {0, 100, 127, 50}, 0, 0, FX(0, 0, 10, 25)},
-    {"CONGA", {PM_MEMB, 90, 60, 50, 40, 100, 8, 40}, {0, 100, 127, 40}, 0, 0, FX(0, 0, 10, 25)},
-    {"TIMPANI", {PM_MEMB, 10, 50, 100, 20, 110, 6, 10}, {0, 100, 127, 90}, 0, 0, FX(0, 0, 0, 50), XP(P_TRANS + 1, -12)},
+    /* Persian, Ottoman/Turkish & Arabic instruments (16th c. Safavid/Ottoman court -> modern) */
+    {"PERSIAN TAR", {PM_SYMP, 88, 86, 94, 72, 108, 28, 12}, {0, 100, 127, 72}, 0, 0, FX(0, 10, 22, 48)},
+    {"SETAR",       {PM_SYMP, 88, 96, 98, 66, 98, 22, 10},  {0, 100, 127, 80}, 0, 0, FX(0, 12, 26, 56)},
+    {"SANTUR",      {PM_MODAL, 38, 108, 106, 18, 110, 0, 8},{0, 100, 127, 88}, 0, 0, FX(0, 16, 28, 62)},
+    {"BARBAT OUD",  {PM_STRING, 34, 48, 82, 46, 98, 0, 10}, {0, 100, 127, 64}, 0, 0, FX(0, 8, 20, 44)},
+    {"16C CHANG",   {PM_SYMP, 75, 76, 104, 62, 92, 0, 6},   {0, 100, 127, 94}, 0, 0, FX(0, 18, 30, 68)},
+    {"OTT TANBUR",  {PM_SYMP, 98, 82, 110, 74, 90, 42, 4},  {0, 100, 127, 96}, 0, 0, FX(0, 12, 24, 60)},
+    {"BAGLAMA",     {PM_STRING, 48, 92, 86, 22, 108, 0, 8}, {0, 100, 127, 62}, 0, 0, FX(0, 14, 24, 42)},
+    {"QANUN",       {PM_STRING, 26, 108, 90, 14, 112, 0, 6},{0, 100, 127, 74}, 0, 0, FX(0, 16, 26, 52)},
+    {"KAMANCHEH",   {PM_BOW, 48, 72, 96, 36, 96, 74, 14},   {26, 100, 127, 72}, 0, 1, FX(0, 14, 24, 58)},
+    {"KEMENCHE",    {PM_BOW, 102, 94, 90, 28, 104, 86, 16}, {18, 100, 127, 62}, 0, 1, FX(0, 12, 20, 48)},
+    {"16C REBAB",   {PM_BOW, 18, 54, 98, 42, 88, 66, 18},   {34, 100, 127, 78}, 0, 1, FX(0, 10, 24, 62)},
+    {"YAYLI TNB",   {PM_BOW, 64, 64, 112, 30, 84, 68, 8},   {42, 100, 127, 88}, 0, 1, FX(0, 18, 30, 74)},
+    {"PERSIAN NEY", {PM_REED, 14, 62, 100, 54, 86, 60, 24}, {32, 100, 127, 76}, 0, 1, FX(0, 16, 32, 70)},
+    {"TURK NEY",    {PM_REED, 8, 54, 106, 48, 80, 52, 28},  {38, 100, 127, 84}, 0, 1, FX(0, 18, 36, 76)},
+    {"DUDUK",       {PM_REED, 66, 46, 102, 28, 88, 56, 12}, {44, 100, 127, 80}, 0, 1, FX(0, 12, 28, 68)},
+    {"16C ZURNA",   {PM_REED, 114, 102, 96, 36, 112, 88, 14},{14, 100, 127, 54}, 0, 1, FX(10, 8, 20, 48)},
+    {"TOMBAK PM",   {PM_MEMB, 114, 78, 58, 46, 106, 18, 22},{0, 100, 127, 58}, 0, 0, FX(0, 0, 10, 30)},
+    {"DAF FRAME",   {PM_MEMB, 96, 66, 76, 62, 102, 10, 28}, {0, 100, 127, 68}, 0, 0, FX(0, 0, 14, 42)},
+    /* Essential classics retained */
+    {"NYLON GTR",   {PM_STRING, 40, 50, 80, 30, 80, 0, 10}, {0, 100, 127, 50}, 0, 0, FX(0, 10, 15, 35)},
+    {"SITAR",       {PM_SYMP, 127, 80, 88, 64, 100, 92, 0}, {0, 100, 127, 90}, 0, 0, FX(0, 10, 20, 50)},
+    {"TANPURA",     {PM_SYMP, 0, 70, 120, 90, 80, 110, 0},  {0, 100, 127, 100}, 0, 0, FX(0, 10, 10, 60)},
+    {"BELL TREE",   {PM_MODAL, 70, 100, 106, 12, 100, 0, 6},{0, 100, 127, 96}, 0, 0, FX(0, 20, 30, 60)},
+    {"TABLA",       {PM_MEMB, 120, 70, 70, 50, 110, 20, 30},{0, 100, 127, 50}, 0, 0, FX(0, 0, 10, 25)},
 };
 
 static const engine_t ENG_PHYS = {

@@ -160,8 +160,8 @@ def product_of(raw):
 def check_pkg(pkg):
     raw = Path(pkg).read_bytes()
     product = product_of(raw)
-    if not re.fullmatch(r"FM-1_2667[01](?:\d{6})?|FM-1_9\d\d", product):
-        raise SystemExit(f"{pkg}: identity {product!r} is not a BoopBox package (FM-1_2667..., or FM-1_9xx before 1.9.8)")
+    if not re.fullmatch(r"FM-1_(?:7377|2667)[01](?:\d{6})?|FM-1_9\d\d", product):
+        raise SystemExit(f"{pkg}: identity {product!r} is not a PersianBox/BoopBox package (FM-1_7377... or FM-1_2667...)")
     if b"FELUCCA-LOADER-1" not in raw:              # marker of firmware/loader
         raise SystemExit(f"{pkg}: no Felucca update loader in it")
     return raw, product

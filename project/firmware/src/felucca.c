@@ -33,6 +33,7 @@ static volatile uint32_t fm1_ms;
 #include "lcd.c"
 #include "gfx.c"
 #include "core.h"
+#include "scales_maqam.h"   /* PersianBox: 76-scale microtonal catalog (WEST / PERS / TURK / ARAB) */
 #include "cpu1.h"           /* the second core's job API (defined in cpu1.c; the host tests have their own) */
 #include "engines.c"
 #include "drums.c"

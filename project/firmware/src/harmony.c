@@ -13,7 +13,7 @@
  * (seq.c keeps the notes it started in seq_notes). Only the sequencer's notes move (steps, their ratchets, the step
  * components' notes); the keys, the arp and MIDI in play as they are. Drum tracks never follow. Bounded: a note is
  * moved with at most 12 x 8 scale lookups; nothing allocated; the ISR on core 0. */
-enum { HF_OFF, HF_TRANS, HF_SCALE, HF_COUNT };   /* track_t.hfol */
+enum { HF_OFF, HF_TRANS, HF_SCALE, HF_DEM, HF_SHAHID, HF_COUNT };   /* track_t.hfol */
 enum { HQ_NOW, HQ_BEAT, HQ_BAR };                /* G_HQ */
 #define NHPROG 8
 typedef struct { uint8_t deg, bars; } hchord_t; /* a chord of the progression: its degree 0..6 (I..VII), 1..16 bars */
@@ -49,8 +49,38 @@ CTL_SMALL static int harm_default(void)                   /* the progression and
 }
 CTL_SMALL static uint32_t harm_mask(uint32_t scl)         /* the scale's notes, a bit a semitone from the root (CHR: all) */
 {
-    uint32_t m = SCALE_MASK[scl < NSCALES ? scl : 1u] & 0xFFFu;
-    return m ? m : 0xFFFu;
+    return maqam_mask(scl < NSCALES ? scl : 1u);
+}
+
+/* PersianBox: 8 curated modal progression presets (key, scale, up to 4 chords {deg, bars}) */
+#define NHPROG_PRESETS 8u
+typedef struct {
+    const char *name;
+    uint8_t key, scl, n;
+    hchord_t c[4];
+} hprog_preset_t;
+static const hprog_preset_t HPROG_PRESETS[NHPROG_PRESETS] = {
+    {"SHUR-DSHT", 2, 16, 4, {{0, 2}, {3, 2}, {4, 2}, {0, 2}}},   /* D Shur -> Dashti */
+    {"ANDALUS",   2, 58, 4, {{3, 1}, {2, 1}, {1, 1}, {0, 1}}},   /* Hijaz Andalusian cadence */
+    {"RAST-SUZ",  0, 32, 4, {{0, 2}, {4, 2}, {3, 1}, {0, 1}}},   /* C Rast -> Suzinak */
+    {"HOMAYUN",   7, 19, 4, {{0, 2}, {3, 2}, {4, 1}, {0, 1}}},   /* G Homayun -> Esfahan */
+    {"BAYATI-SB", 2, 57, 4, {{0, 2}, {2, 1}, {3, 1}, {0, 2}}},   /* D Bayati -> Saba */
+    {"SEGAH-MKH", 4, 17, 4, {{0, 2}, {2, 2}, {5, 2}, {0, 2}}},   /* E Segah -> Mokhalef */
+    {"HUSY-NEVA", 9, 36, 4, {{0, 2}, {4, 2}, {3, 1}, {0, 1}}},   /* A Huseyni -> Neva */
+    {"NAHA-HJZ",  0, 60, 4, {{0, 2}, {5, 1}, {4, 1}, {0, 2}}},   /* C Nahawand -> Hijaz */
+};
+CTL_SMALL static void harm_load_preset(uint32_t idx)
+{
+    const hprog_preset_t *hp = &HPROG_PRESETS[idx % NHPROG_PRESETS];
+    uint32_t i;
+    song.g[G_HKEY] = hp->key;
+    song.g[G_HSCL] = hp->scl;
+    song.g[G_HPROG] = 1;
+    harm.n = hp->n;
+    for (i = 0; i < hp->n && i < NHPROG; i++)
+        harm.c[i] = hp->c[i];
+    harm.live = 0;
+    harm.idx = 0;
 }
 CTL_SMALL static int harm_in(uint32_t mask, int32_t key, int32_t n)   /* note n is in the scale of that key */
 {

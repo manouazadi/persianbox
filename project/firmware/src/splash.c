@@ -1,90 +1,143 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* BoopBox boot splash: the logo (tools/gen_logo.py -> boopbox_logo.h: 16 colours, RLE runs of
- * (run - 1) << 4 | colour), drawn into the canvas in bands of at most 120 rows; or the wordmark alone (1 bit a pixel). */
-#ifndef UI_SMALL                 /* (2.7) compiled for size: not the audio path (gfx.c UI_SMALL); the host tests: nothing */
+/* PersianBox boot splash: procedural Persian Iwan pointed arch and 8-pointed
+ * Shamseh / Girih geometric star rosette in Lapis, Turquoise, Saffron Gold, and Crimson.
+ * Drawn in two 120-row canvas strips (zero extra RAM; pure integer math). */
+#ifndef UI_SMALL
 #define UI_SMALL
 #endif
-#ifndef FELUCCA_LOGO_TEXT       /* (2.7) 1: the boot logo as text, the wordmark "boopbox" (Pixelify Sans Bold, the website's
-                                 * font: tools/gen_logo.py), "boop" in the four track colours and "box" white (over 4 KB of
-                                 * flash less); the default since the groovebox upgrade (the flash is full); 0: the bitmap logo */
-#define FELUCCA_LOGO_TEXT 1
-#endif
 #include "boopbox_logo.h"
-/* the wordmark "boopbox" into the canvas, its top left at (x, y), each of the glyphs' pixels 2 x 2 (190 x 38): "boop" in
- * the tracks' colours, "box" white (the boot logo; MENU > ABOUT, ui_menu.c) */
+
+/* Integer octagram / Shamseh star SDF at (dx, dy) from rosette center (cx, cy) */
+UI_SMALL static uint16_t splash_px(int32_t x, int32_t y)
+{
+    uint16_t bg = pal_bg ? pal_bg : RGB(9, 20, 43);
+    uint16_t lapis = rgb565_mix(bg, RGB(22, 46, 92), 1, 2);
+    uint16_t turq = pal[3] ? pal[3] : RGB(20, 200, 200);
+    uint16_t gold = pal_hi ? pal_hi : RGB(245, 196, 67);
+    uint16_t crim = UI_COL[1] ? UI_COL[1] : RGB(230, 57, 86);
+    uint16_t emr = UI_COL[3] ? UI_COL[3] : RGB(40, 199, 123);
+    uint16_t ivory = pal[4] ? pal[4] : RGB(247, 239, 224);
+    int32_t dx = x - 120, ax = dx < 0 ? -dx : dx;
+
+    /* Outer geometric tile border */
+    if (x < 3 || x >= 237 || y < 3 || y >= 237)
+        return gold;
+    if (x < 6 || x >= 234 || y < 6 || y >= 234)
+        return bg;
+    if (x < 8 || x >= 232 || y < 8 || y >= 232)
+        return turq;
+    /* Corner Girih diamond ticks */
+    if ((x < 24 || x >= 216) && (y < 24 || y >= 216)) {
+        int32_t lx = x < 120 ? x - 14 : 226 - x;
+        int32_t ly = y < 120 ? y - 14 : 226 - y;
+        int32_t md = (lx < 0 ? -lx : lx) + (ly < 0 ? -ly : ly);
+        if (md == 6 || md == 7)
+            return gold;
+        if (md < 4)
+            return crim;
+    }
+
+    /* Pointed Persian Iwan arch framing the rosette (top region y = 14..138) */
+    if (y >= 14 && y <= 140) {
+        int32_t arch_w;
+        if (y < 64) {
+            /* Pointed arch curve: widens cleanly from apex at y=14 to shoulder at y=64 */
+            int32_t t = y - 14;
+            arch_w = (t * 2) + (t * (50 - t)) / 42;
+            if (arch_w > 96)
+                arch_w = 96;
+        } else {
+            arch_w = 96;
+        }
+        if (ax == arch_w || ax == arch_w + 1)
+            return gold;
+        if (ax == arch_w - 3)
+            return turq;
+        if (ax > arch_w + 1)
+            return ((x + y) & 15) == 0 ? lapis : bg;
+    }
+
+    /* 8-pointed Shamseh star rosette centered at (120, 82) */
+    if (y >= 24 && y <= 140) {
+        int32_t dy = y - 82, ay = dy < 0 ? -dy : dy;
+        /* Rotated 45 deg coordinates (scaled by ~1024/724 ≈ 1.414) */
+        int32_t rx = ((ax + ay) * 181) >> 8;
+        int32_t ry = ((ax > ay ? ax - ay : ay - ax) * 181) >> 8;
+        /* Max-norm of two overlapping squares forms a crisp Islamic 8-pointed star (Rub el Hizb) */
+        int32_t s1 = ax > ay ? ax : ay;
+        int32_t s2 = rx > ry ? rx : ry;
+        int32_t star = s1 < s2 ? s1 : s2;
+        int32_t r2 = dx * dx + dy * dy;
+
+        if (r2 <= 8 * 8)
+            return gold;
+        if (r2 <= 11 * 11)
+            return crim;
+        if (r2 <= 16 * 16)
+            return bg;
+        if (star <= 22 && star >= 19)
+            return gold;
+        if (star < 19)
+            return ((ax + ay) & 7) < 4 ? turq : emr;
+        if (star <= 34 && star >= 31)
+            return ivory;
+        if (star < 31 && star > 22)
+            return ((s1 ^ s2) & 4) ? turq : lapis;
+        if (star <= 44 && star >= 41)
+            return gold;
+        if (star <= 48 && star > 44)
+            return crim;
+        /* Outer halo ring */
+        if (r2 >= 49 * 49 && r2 <= 51 * 51)
+            return turq;
+    }
+    return bg;
+}
+
+/* Kept as boopbox_word() for MENU > ABOUT compatibility */
 UI_SMALL static void boopbox_word(int32_t x, int32_t y)
 {
-    uint32_t i, r, c, bits;
-    for (i = 0; i < BOOPBOX_WORD_N; i++) {
-        uint16_t col = i < 4u ? (pal_neon ? UI_COL[i] : UI_COL_DEF[i]) : C_WHITE;
-        int32_t gx = x + (int32_t)(i * BOOPBOX_GLYPH_ADV * 2u);
-        for (r = 0; r < BOOPBOX_GLYPH_H; r++)
-            for (bits = BOOPBOX_GLYPHS[BOOPBOX_WORD[i]][r], c = 0; c < BOOPBOX_GLYPH_W; c++)
-                if (bits >> (BOOPBOX_GLYPH_W - 1u - c) & 1u)
-                    cv_rect(gx + (int32_t)(c * 2u), y + (int32_t)(r * 2u), 2, 2, col);
+    const char *w = "PERSIANBOX";
+    int32_t i, px = x;
+    for (i = 0; w[i]; i++) {
+        char ch[2] = {w[i], 0};
+        uint16_t col = i < 7 ? (i == 0 || i == 4 ? pal_hi : pal[3]) : pal[4];
+        cv_text(px, y, &FONT_L, ch, col);
+        px += 16;
     }
-}
-#if FELUCCA_LOGO_TEXT
-UI_SMALL static void boopbox_logo_draw(uint32_t y0)
-{
-    cv_begin(240, BOOPBOX_GLYPH_H * 2u, C_BLACK);
-    boopbox_word((240 - BOOPBOX_WORD_W * 2) / 2, 0);   /* centred */
-    cv_blit(0, y0 + 73u);
-}
-#else
-UI_SMALL static void boopbox_logo_draw(uint32_t y0)
-{
-    uint32_t r0;
-    for (r0 = 0; r0 < BOOPBOX_SPLASH_H; r0 += 120u) {
-        uint32_t rows = BOOPBOX_SPLASH_H - r0 > 120u ? 120u : BOOPBOX_SPLASH_H - r0;
-        uint32_t lo = r0 * BOOPBOX_SPLASH_W, hi = (r0 + rows) * BOOPBOX_SPLASH_W, pos = 0, i;
-        cv_begin(BOOPBOX_SPLASH_W, rows, C_BLACK);
-        for (i = 0; i < sizeof BOOPBOX_SPLASH_RLE && pos < hi; i++) {
-            uint32_t run = (BOOPBOX_SPLASH_RLE[i] >> 4) + 1u, c = BOOPBOX_SPLASH_RLE[i] & 15u, p;
-            if (c && pos + run > lo)
-                for (p = pos < lo ? lo : pos; p < pos + run && p < hi; p++)
-                    cv_px[p - lo] = swap16(BOOPBOX_SPLASH_PAL[c]);
-            pos += run;
-        }
-        cv_blit((240u - BOOPBOX_SPLASH_W) / 2u, y0 + r0);
-    }
-}
-#endif
-
-/* (1.1.0) SYNTHWAVE: a sun setting on a neon horizon under the logo (rows 168..201), yellow to pink, cut by bands that
- * widen toward the horizon */
-UI_SMALL static void boopbox_sun(void)
-{
-    int32_t y, dy, hw;
-    cv_begin(240, 34, C_BLACK);
-    for (y = 0; y < 32; y++) {
-        dy = 32 - y;                                    /* above the horizon */
-        if (dy < 18 && dy % 6 < (18 - dy) / 6 + 1)
-            continue;                                   /* a band */
-        for (hw = 0; (hw + 1) * (hw + 1) + dy * dy <= 30 * 30;)
-            hw++;
-        if (hw > 2)                                     /* (not a lone pixel on top) */
-            cv_rect(120 - hw, y, 2 * hw + 1, 1, rgb565_mix(RGB(255, 222, 90), RGB(255, 46, 150), (uint32_t)y, 32u));
-    }
-    cv_rule(0, 32, 240, C_LINE);
-    cv_blit(0, 168);
 }
 
-/* the boot screen: the logo, the version, where it comes from */
+/* the boot screen: Persian Shamseh rosette inside an Iwan arch, title, version, subtitle */
 UI_SMALL static void boopbox_splash(void)
 {
-    const char *v = FELUCCA_VERSION, *p;
+    const char *v = FELUCCA_VERSION;
+    const char *sub = "PERSIAN \xB7 OTTOMAN \xB7 ARABIC";
+    const char *sub2 = "PERSIAN - OTTOMAN - ARABIC";
+    uint32_t r0, x, y;
+    uint16_t bg = pal_bg ? pal_bg : RGB(9, 20, 43);
+    (void)sub;
     lcd_clear();
-    boopbox_logo_draw(10);
-    if (pal_neon)
-        boopbox_sun();
-    for (p = v; *p && *p != ' '; p++)
-        ;
-    if (*p && p - v == 7 && v[0] == 'B' && v[3] == 'P' && v[6] == 'X')
-        v = p + 1;                                      /* "BOOPBOX 1.0" -> "1.0" under the wordmark */
-    cv_begin(240, 36, C_BLACK);
-    cv_text(120 - text_w(&FONT_S, v) / 2, 0, &FONT_S, v, RGB(196, 196, 204));
-    cv_text(120 - text_w(&FONT_S, "based on sloop & felucca") / 2, 18, &FONT_S, "based on sloop & felucca",
-            RGB(96, 96, 104));
-    cv_blit(0, 202);
+    for (r0 = 0; r0 < 240u; r0 += 120u) {
+        cv_begin(240, 120, bg);
+        for (y = 0; y < 120u; y++)
+            for (x = 0; x < 240u; x++)
+                cv_px[y * 240u + x] = swap16(splash_px((int32_t)x, (int32_t)(r0 + y)));
+        /* Overlay title, version, and subtitle on the lower strip */
+        if (r0 == 120u) {
+            const char *t = "PERSIANBOX";
+            int32_t tw = text_w(&FONT_L, t);
+            int32_t sx = (240 - tw) / 2, i;
+            cv_rule(26, 26, 188, pal_hi ? pal_hi : RGB(245, 196, 67));
+            for (i = 0; t[i]; i++) {
+                char ch[2] = {t[i], 0};
+                uint16_t col = i < 7 ? (i & 1 ? (pal[3] ? pal[3] : RGB(20, 200, 200))
+                                              : (pal_hi ? pal_hi : RGB(245, 196, 67)))
+                                     : (pal[4] ? pal[4] : RGB(247, 239, 224));
+                cv_text(sx + i * 16, 36, &FONT_L, ch, col);
+            }
+            cv_text(120 - text_w(&FONT_S, sub2) / 2, 74, &FONT_S, sub2, pal[3] ? pal[3] : RGB(20, 200, 200));
+            cv_text(120 - text_w(&FONT_S, v) / 2, 92, &FONT_S, v, pal[4] ? pal[4] : RGB(247, 239, 224));
+        }
+        cv_blit(0, r0);
+    }
 }
