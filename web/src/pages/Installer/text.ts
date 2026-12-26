@@ -8,7 +8,7 @@ export const TEXT = {
     warn: 'Do not unplug the USB cable while writing.',
     install: 'Install',
     pickBoop:
-      'PersianBox 1.0.0 (Persian, Ottoman/Turkish & Arabic microtonal groovebox)',
+      'PersianBox 1.0.1 (Persian, Ottoman/Turkish & Arabic microtonal groovebox)',
     pickTrainer:
       'Learn to make three songs, step by step, on the FM-1 itself. No web editor, a few sounds fewer.',
     editor:

@@ -550,10 +550,17 @@ UI_SMALL static void project_new(void)
         }
         fm1_irq_on();
         track_power_on(i);
+        if (!is_drum(t)) {
+            t->p[P_ROOT] = 2;                           /* D */
+            t->p[P_SCALE] = 16;                         /* SHUR (Persian Dastgah-e Shur) */
+            t->p[P_TMODE] = TM_TRAD;
+            t->p[P_QUANT] = (i == 1u || i == 6u) ? 3 : 2;
+        }
         memset(drum_tune[i], 0, sizeof drum_tune[i]);   /* (2.7) every drum sound as the kit has it */
         memset(drum_dec[i], 0, sizeof drum_dec[i]);
         drum_mute[i] = 0;                               /* (2.6: the live mutes) */
     }
+    trk[2].p[P_CHORD] = 6;                              /* Track 3 DEM DRONE: DEM voicing */
     fm1_irq_off();
     pat_reset_all();                                    /* (one empty pattern a track, the bank empty) */
     harm_defaults();                                    /* (no progression; no track follows) */
@@ -563,6 +570,8 @@ UI_SMALL static void project_new(void)
     for (i = 0; i < G_COUNT; i++)
         if (!g_setting(i))                              /* (the FM-1's settings: GLO > MIDI 2.6) */
             song.g[i] = GP[i].def;
+    song.g[G_HKEY] = 2;                                 /* D */
+    song.g[G_HSCL] = 16;                                /* SHUR */
     song.solo = 0;
     song.octave = 0;
     sync_reload = 1;

@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "PERSIANBOX 1.0.0"  /* Persian, Ottoman/Turkish & Arabic microtonal groovebox mod for the FM-1 */
+#define FELUCCA_VERSION "PERSIANBOX 1.0.1"  /* Persian, Ottoman/Turkish & Arabic microtonal groovebox mod for the FM-1 */
 #endif
 static void project_save(uint32_t slot);
 static void arrangement_save(void);
@@ -1113,70 +1113,76 @@ UI_SMALL static int select_engine(uint32_t e)   /* 0: refused (no engine arena f
 /* the factory presets as one list by kind (basses, keys, organs, pads, leads, plucks and bells, stabs,
  * the rest), then the used user presets: the PRESETS knob and the PRESETS page browse it. By name: an
  * engine's preset table may change order; tests/ui_pages_test.c checks every preset is here once */
-enum { BK_BASS, BK_KEYS, BK_ORGAN, BK_PAD, BK_LEAD, BK_PLUCK, BK_STAB, BK_FX };
-static const char *const BANK_KIND[] = {"BASS", "KEYS", "ORGN", "PAD", "LEAD", "PLCK", "STAB", "FX"};
+enum { BK_EAST, BK_BASS, BK_KEYS, BK_ORGAN, BK_PAD, BK_LEAD, BK_PLUCK, BK_STAB, BK_FX };
+static const char *const BANK_KIND[] = {"EAST", "BASS", "KEYS", "ORGN", "PAD", "LEAD", "PLCK", "STAB", "FX"};
 static const struct { uint8_t kind, e; const char *name; } BANK[] = {
+    /* Persian, Ottoman/Turkish & Arabic instruments first (KIND view: EAST; ENGINE view: head of each engine) */
+    {BK_EAST, ENGI_PHYS, "PERSIAN TAR"}, {BK_EAST, ENGI_PHYS, "SETAR"}, {BK_EAST, ENGI_PHYS, "SANTUR"},
+    {BK_EAST, ENGI_PHYS, "BARBAT OUD"}, {BK_EAST, ENGI_PHYS, "16C CHANG"}, {BK_EAST, ENGI_PHYS, "OTT TANBUR"},
+    {BK_EAST, ENGI_PHYS, "BAGLAMA"}, {BK_EAST, ENGI_PHYS, "QANUN"}, {BK_EAST, ENGI_PHYS, "KAMANCHEH"},
+    {BK_EAST, ENGI_PHYS, "KEMENCHE"}, {BK_EAST, ENGI_PHYS, "16C REBAB"}, {BK_EAST, ENGI_PHYS, "YAYLI TNB"},
+    {BK_EAST, ENGI_PHYS, "PERSIAN NEY"}, {BK_EAST, ENGI_PHYS, "TURK NEY"}, {BK_EAST, ENGI_PHYS, "DUDUK"},
+    {BK_EAST, ENGI_PHYS, "16C ZURNA"}, {BK_EAST, ENGI_PHYS, "TOMBAK PM"}, {BK_EAST, ENGI_PHYS, "DAF FRAME"},
+    {BK_EAST, ENGI_FM6, "ELEC SAZ"}, {BK_EAST, ENGI_FM6, "QANUN FM"}, {BK_EAST, ENGI_FM6, "SANTUR FM"},
+    {BK_EAST, ENGI_FM6, "70S TEHRAN"}, {BK_EAST, ENGI_FM6, "MAQAM BELL"}, {BK_EAST, ENGI_FM6, "OUD FM"},
+    {BK_EAST, 0, "ORIENT LD"}, {BK_EAST, 0, "ARAB STR"}, {BK_EAST, 0, "PSYCH BASS"}, {BK_EAST, 0, "DEM DRONE"},
+    {BK_EAST, 5, "NEY BREATH"}, {BK_EAST, 5, "SUFI CHOIR"}, {BK_EAST, 5, "TAQSIM PAD"},
+    {BK_EAST, 4, "BARBAT OUD"}, {BK_EAST, 4, "SANTUR SMP"}, {BK_EAST, 4, "PERS NEY"}, {BK_EAST, 4, "QANUN SMP"},
+    {BK_EAST, 4, "EAST KIT"}, {BK_EAST, 4, "DEEP OUD"}, {BK_EAST, 4, "DUST SNTR"}, {BK_EAST, 4, "SUFI NEY"},
+    {BK_EAST, 8, "OUD CLOUD"}, {BK_EAST, 8, "SANTUR HAZE"}, {BK_EAST, 8, "NEY DUST"}, {BK_EAST, 8, "QANUN CLD"},
+    {BK_EAST, 8, "DEM DRONE"}, {BK_EAST, 8, "SNTR FREEZE"}, {BK_EAST, 8, "QANUN SHM"},
+    /* basses */
     {BK_BASS, 0, "808 BOOM"}, {BK_BASS, 0, "808 DIRTY"}, {BK_BASS, 0, "808 SLIDE"}, {BK_BASS, 0, "SUB BASS"},
     {BK_BASS, 0, "PLUGG BASS"}, {BK_BASS, 0, "REESE"}, {BK_BASS, 0, "WOBBLE"}, {BK_BASS, 0, "ACID 303"},
     {BK_BASS, 1, "FM BASS"}, {BK_BASS, 2, "CZ BASS"}, {BK_BASS, 6, "FAT BASS"}, {BK_BASS, 0, "FUNK BASS"},
-    {BK_BASS, 5, "WOW BASS"}, {BK_BASS, 3, "GB BASS"}, {BK_BASS, 4, "UP BASS"}, {BK_BASS, 4, "DEEP BASS"},
+    {BK_BASS, 5, "WOW BASS"}, {BK_BASS, 3, "GB BASS"},
     {BK_BASS, ENGI_FM6, "ROUND BASS"}, {BK_BASS, 1, "BASS GTR"}, {BK_BASS, 0, "MONO BASS"},
-    {BK_BASS, ENGI_PHYS, "PLUCK BASS"}, {BK_BASS, 3, "NES BASS"}, {BK_BASS, 0, "SAW BASS"}, OBV_BANK_BASS
+    {BK_BASS, 3, "NES BASS"}, {BK_BASS, 0, "SAW BASS"}, OBV_BANK_BASS
+    /* keys */
     {BK_KEYS, 1, "RHODES"}, {BK_KEYS, 1, "DX RHODES"}, {BK_KEYS, 1, "WURLI"}, {BK_KEYS, 1, "M1 PIANO"},
-    {BK_KEYS, 1, "AFRO KEYS"}, {BK_KEYS, 4, "GRAND PNO"}, {BK_KEYS, 4, "DUSTY PNO"}, {BK_KEYS, 4, "LOFI KEYS"},
+    {BK_KEYS, 1, "AFRO KEYS"},
     {BK_KEYS, 2, "SOFT KEYS"}, {BK_KEYS, 1, "CLAV"}, {BK_KEYS, ENGI_FM6, "TINE EP"}, {BK_KEYS, 1, "FM GRAND"}, OBV_BANK_KEYS
+    /* organs */
     {BK_ORGAN, 7, "SOUL ORGAN"}, {BK_ORGAN, 7, "GOSPEL"}, {BK_ORGAN, 7, "JAZZ ORGAN"},
     {BK_ORGAN, 7, "DIRTY B3"}, {BK_ORGAN, 7, "HOUSE ORGN"}, {BK_ORGAN, ENGI_FM6, "DRAWBARS"},
     {BK_ORGAN, 6, "ACCORDION"}, {BK_ORGAN, 7, "ROCK ORGAN"}, {BK_ORGAN, 7, "CHAPEL"},
     {BK_ORGAN, 7, "REGGAE ORG"}, OBV_BANK_ORGAN
+    /* pads */
     {BK_PAD, 0, "WARM PAD"}, {BK_PAD, 6, "SAW PAD"}, {BK_PAD, 1, "GLASS PAD"},
-    {BK_PAD, 0, "DARK STR"}, {BK_PAD, 2, "CZ STRING"}, {BK_PAD, 0, "ATMOS PAD"}, {BK_PAD, 8, "LOFI CLOUD"},
-    {BK_PAD, 8, "VIBE HAZE"}, {BK_PAD, 5, "CHOIR AAH"}, {BK_PAD, 5, "SOUL OOH"}, {BK_PAD, ENGI_FM6, "SOFT PAD"},
+    {BK_PAD, 0, "DARK STR"}, {BK_PAD, 2, "CZ STRING"}, {BK_PAD, 0, "ATMOS PAD"},
+    {BK_PAD, 5, "CHOIR AAH"}, {BK_PAD, 5, "SOUL OOH"}, {BK_PAD, ENGI_FM6, "SOFT PAD"},
     {BK_PAD, 6, "ENSEMBLE"},
-#if !FELUCCA_TRAINER                                 /* (the TRAINER: no STRGS, HORNS, SCRCH sets) */
-    {BK_PAD, 8, "STR CLOUD"},
-#endif
-    {BK_PAD, 8, "SHIMMER"}, {BK_PAD, 8, "DRONE"},
-    {BK_PAD, ENGI_PHYS, "BOWED MTL"}, {BK_PAD, ENGI_NOISE, "WIND"}, {BK_PAD, ENGI_PHYS, "CELLO BOW"},
-    {BK_PAD, ENGI_PHYS, "GLASS BOWL"}, {BK_PAD, ENGI_NOISE, "OCEAN"}, {BK_PAD, 2, "CZ PAD"},
-    {BK_PAD, 5, "VOX PAD"}, {BK_PAD, 8, "PNO FREEZE"},
-#if !FELUCCA_TRAINER
-    {BK_PAD, 8, "HORN CLOUD"},
-#endif
+    {BK_PAD, 8, "SHIMMER"},
+    {BK_PAD, ENGI_NOISE, "WIND"}, {BK_PAD, ENGI_NOISE, "OCEAN"}, {BK_PAD, 2, "CZ PAD"},
+    {BK_PAD, 5, "VOX PAD"},
     {BK_PAD, 0, "SINE PAD"},
     {BK_PAD, 6, "PULSE PAD"}, OBV_BANK_PAD
+    /* leads */
     {BK_LEAD, 0, "SUPERSAW"}, {BK_LEAD, 0, "G-FUNK LD"}, {BK_LEAD, 6, "SYNC LEAD"},
-    {BK_LEAD, 6, "HOOVER"}, {BK_LEAD, 5, "TALKBOX"}, {BK_LEAD, 3, "GAME LEAD"}, {BK_LEAD, 4, "LOFI FLUTE"},
-    {BK_LEAD, 8, "FLUTE DUST"}, {BK_LEAD, 0, "FAT LEAD"}, {BK_LEAD, 0, "PAN FLUTE"}, {BK_LEAD, 5, "HARMONICA"},
+    {BK_LEAD, 6, "HOOVER"}, {BK_LEAD, 5, "TALKBOX"}, {BK_LEAD, 3, "GAME LEAD"},
+    {BK_LEAD, 0, "FAT LEAD"}, {BK_LEAD, 0, "PAN FLUTE"}, {BK_LEAD, 5, "HARMONICA"},
     {BK_LEAD, ENGI_NOISE, "NZ ARCADE"}, {BK_LEAD, 3, "WAVE LEAD"}, {BK_LEAD, 2, "CZ LEAD"},
     {BK_LEAD, 5, "ROBOT"}, {BK_LEAD, 0, "PWM LEAD"}, {BK_LEAD, 6, "SQR LEAD"}, OBV_BANK_LEAD
+    /* plucks & bells */
     {BK_PLUCK, 0, "TRAP PLUCK"},
     {BK_PLUCK, 2, "RESO PLUCK"}, {BK_PLUCK, 1, "PLUGG BELL"}, {BK_PLUCK, 1, "TRAP BELL"},
-    {BK_PLUCK, 1, "MUSIC BOX"}, {BK_PLUCK, 1, "KALIMBA"}, {BK_PLUCK, 1, "MARIMBA"}, {BK_PLUCK, 4, "VIBES"},
+    {BK_PLUCK, 1, "MUSIC BOX"}, {BK_PLUCK, 1, "KALIMBA"}, {BK_PLUCK, 1, "MARIMBA"},
     {BK_PLUCK, 3, "8BIT ARP"}, {BK_PLUCK, ENGI_FM6, "GLASS BELL"}, {BK_PLUCK, ENGI_FM6, "WOOD BARS"},
     {BK_PLUCK, ENGI_FM6, "NYLON PICK"}, {BK_PLUCK, 1, "HARP"}, {BK_PLUCK, 1, "STEEL DRUM"},
     {BK_PLUCK, 1, "GLOCKEN"}, {BK_PLUCK, 1, "CELESTA"}, {BK_PLUCK, 1, "XYLOPHONE"},
-    {BK_PLUCK, ENGI_PHYS, "STR PLUCK"}, {BK_PLUCK, ENGI_PHYS, "SITAR"}, {BK_PLUCK, ENGI_PHYS, "PHYS HARP"},
-    {BK_PLUCK, ENGI_PHYS, "BELL TREE"}, {BK_PLUCK, ENGI_PHYS, "MODAL BAR"}, {BK_PLUCK, ENGI_PHYS, "THUMB PNO"},
-    {BK_PLUCK, ENGI_PHYS, "NYLON GTR"}, {BK_PLUCK, ENGI_PHYS, "STEEL GTR"}, {BK_PLUCK, ENGI_PHYS, "MUTED GTR"},
-    {BK_PLUCK, ENGI_PHYS, "KOTO"}, {BK_PLUCK, ENGI_PHYS, "BANJO"}, {BK_PLUCK, ENGI_PHYS, "TANPURA"},
-    {BK_PLUCK, ENGI_PHYS, "CHIMES"}, {BK_PLUCK, ENGI_PHYS, "BIG BELL"}, {BK_PLUCK, ENGI_PHYS, "VIBRA BAR"},
-    {BK_PLUCK, ENGI_PHYS, "STEEL PAN"}, {BK_PLUCK, ENGI_PHYS, "WOOD BLOCK"}, {BK_PLUCK, 3, "1BIT BEEP"},
+    {BK_PLUCK, ENGI_PHYS, "SITAR"}, {BK_PLUCK, ENGI_PHYS, "BELL TREE"},
+    {BK_PLUCK, ENGI_PHYS, "NYLON GTR"}, {BK_PLUCK, ENGI_PHYS, "TANPURA"},
+    {BK_PLUCK, 3, "1BIT BEEP"},
     {BK_PLUCK, 2, "CZ RESO"}, {BK_PLUCK, 1, "TUBE BELL"}, {BK_PLUCK, 1, "FM PLUCK"}, OBV_BANK_PLUCK
+    /* stabs */
     {BK_STAB, 6, "MIN STAB"},
     {BK_STAB, 6, "MIN7 STAB"}, {BK_STAB, 6, "RAVE STAB"}, {BK_STAB, 6, "DUB CHORD"}, {BK_STAB, 0, "SYN BRASS"},
     {BK_STAB, 2, "CZ BRASS"},
-#if !FELUCCA_TRAINER
-    {BK_STAB, 4, "HORN STAB"}, {BK_STAB, 4, "STRING STB"},
-#endif
     {BK_STAB, ENGI_FM6, "BRASS SECT"}, {BK_STAB, 6, "80S POLY"}, {BK_STAB, 3, "CHIP CHORD"},
     {BK_STAB, 6, "POWER STAB"}, OBV_BANK_STAB
-#if !FELUCCA_TRAINER
-    {BK_FX, 4, "SCRATCH"},
-#endif
-    {BK_FX, 4, "GM KIT"}, {BK_FX, ENGI_PHYS, "HAND DRUM"},
-    {BK_FX, ENGI_PHYS, "MEMB TOMS"}, {BK_FX, ENGI_NOISE, "RAIN"}, {BK_FX, ENGI_NOISE, "NZ METAL"},
-    {BK_FX, ENGI_PHYS, "TABLA"}, {BK_FX, ENGI_PHYS, "CONGA"}, {BK_FX, ENGI_PHYS, "TIMPANI"},
+    /* fx & percussion */
+    {BK_FX, ENGI_NOISE, "RAIN"}, {BK_FX, ENGI_NOISE, "NZ METAL"},
+    {BK_FX, ENGI_PHYS, "TABLA"},
     {BK_FX, ENGI_NOISE, "VINYL"}, {BK_FX, ENGI_NOISE, "HISS"}, {BK_FX, ENGI_NOISE, "RISER"},
     {BK_FX, ENGI_NOISE, "NZ SNARE"}, {BK_FX, ENGI_NOISE, "BITCRUSH"}, {BK_FX, ENGI_NOISE, "RADIO"},
     {BK_FX, 3, "CHIP NOISE"},
@@ -1187,6 +1193,7 @@ static const struct { uint8_t kind, e; const char *name; } BANK[] = {
 #endif
 };
 #define NBANK (sizeof BANK / sizeof BANK[0])
+_Static_assert(NBANK <= 255u, "br_ord fits uint8_t");
 static uint8_t bank_pi[NBANK];                       /* the preset index of each entry in its engine */
 static uint8_t bank_ready;
 static uint8_t br_ord[NBANK];                        /* the sound browser's ENGINE view: the BANK indices by engine */
@@ -1315,7 +1322,7 @@ UI_SMALL static void fav_toggle(int add)                      /* KNOB 4 on the P
 }
 /* (2.7) the settings' side record: the theme (40 bytes, zero: none), then the favourites (ui.c fav) with a magic and a
  * CRC. A 2.7 beta wrote the theme alone (the rest erased: no favourites); an older SLOOP never reads it */
-#define FAVS_MAGIC 0x31564146u                      /* "FAV1" */
+#define FAVS_MAGIC 0x31464250u                      /* "PBF1": PersianBox BANK[] & first-boot marker */
 /* (1.8) then the key velocity's calibration (keyvel.c kv_cal_io), with a magic and a CRC: a record without it (1.7 and
  * before) leaves the seeds; 1.7 reads its own part and never these bytes */
 typedef struct {
@@ -1457,7 +1464,7 @@ UI_SMALL static void preset_go(uint32_t n)                    /* load list index
  * drum track, a drum track taken to SYNTH a synth track. Each level stops at its ends (a sound never scrolls into the
  * next engine, an engine never into the other TYPE). SELECT: VIEW; KNOB 4: FAV. A position in the view -> a PRESETS
  * list index (preset_go), or after the list a kit (BR_KIT); Program Change and the favourites keep the list as it was */
-#define BR_G 18u                                     /* groups: FAV, 12 engines (or 8 kinds), USER, 4 kinds of kit */
+#define BR_G 24u                                     /* groups: FAV, 13 engines (or 9 kinds), USER, 4 kinds of kit */
 #define BR_ND DRUM_KITS                              /* DRUMS: every kit */
 #define BR_KIT 0x8000u                               /* br_n: a drum kit, | its number */
 #define BR_GDRUM 200u                                /* br_gid: DRUMS' first kind of kit (200 .. 203) */

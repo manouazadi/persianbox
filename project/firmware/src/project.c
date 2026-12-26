@@ -602,12 +602,14 @@ UI_SMALL static void autosave_tick(void)                /* main loop */
 #endif
 }
 
+static uint8_t pbox_fresh_boot;                   /* 1: upgrading from BoopBox / 1.0.0; keep TRK_DEF & skip old autosave */
+
 UI_SMALL static void autosave_resume(void)              /* power-on: the project as it was left (felucca_init) */
 {
 #if FELUCCA_FLASH
     project_t *q = &autosave_buf;
     int n;
-    if (!flash_ok)
+    if (!flash_ok || pbox_fresh_boot)
         return;
     n = st_load(OBJ_AUTOSAVE, &proj_tmp, sizeof proj_tmp);
     if (!proj_import(q, &proj_tmp, n))
@@ -673,11 +675,11 @@ UI_SMALL static void persist_boot(void)                    /* before settings_in
         for (k = 0; k < SMP_USER_SLOTS; k++)
             smp_user_scan(k);
     }
+    pbox_fresh_boot = 0;
     {
         int n = st_load(OBJ_SETTINGS, &p, sizeof p);
         if (n == (int)sizeof p && p.magic == PERSIST_MAGIC) {
             settings.magic = SETTINGS_MAGIC;
-            settings.palette = p.palette;
             settings.lowcut = p.lowcut;
             settings.zoom = p.zoom;
             if (p.panel.magic == PANEL_MAGIC)
@@ -690,11 +692,31 @@ UI_SMALL static void persist_boot(void)                    /* before settings_in
                 p.arrangement = arrangement;
 #endif
             persist_saved = p;
-            {   /* 2.7: the theme and the favourites, in the side record of the same copy (gfx.c, storage.c st_side) */
+            {   /* PersianBox 1.0.1+: check side record for PBF1 (fresh PersianBox BANK[] & palette marker) */
                 side_rec_t r;
-                if (st_side_load(OBJ_SETTINGS, &r, sizeof r) == 0)
+                int sr = st_side_load(OBJ_SETTINGS, &r, sizeof r);
+                if (sr == 0 && r.fmagic == FAVS_MAGIC && r.fcrc == st_crc32(&r.fmagic, 4u + sizeof r.fav)) {
+                    settings.palette = p.palette;
                     side_take(&r);
+                } else {
+                    /* First boot after upgrading from BoopBox or PersianBox 1.0.0: keep panel & key-velocity cal,
+                     * reset palette to Isfahan, clear stale favourites, and skip old BoopBox autosave once. */
+                    kv_cal_io(sr == 0 && r.vmagic == KV_MAGIC && r.vcrc == st_crc32(&r.vmagic, 4u + sizeof r.vcal)
+                                  ? r.vcal
+                                  : 0,
+                              0);
+                    settings.palette = PAL_ISFAHAN;
+                    theme_on = 0;
+                    pbox_fresh_boot = 1;
+                    fav_dirty = 1;
+                    song_dirty = 1;
+                }
             }
+        } else {
+            /* No PER3 settings (older BoopBox or stock V15): boot fresh into PersianBox defaults once */
+            pbox_fresh_boot = 1;
+            fav_dirty = 1;
+            song_dirty = 1;
         }
     }
     {   /* projects: fill empty RAM slots from flash, so the slot list is right after power-on. A slot
