@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* (1.8: out of main.c, so that the browser emulator, firmware/host/emu.c, powers on the same way) */
+#include "starter_khoob_shod.h"
+
 /* power-on: the tracks with their default sounds and kits (ui.c TRK_DEF), empty patterns */
 UI_SMALL static __attribute__((noinline)) void felucca_init(void)
 {
@@ -13,21 +15,17 @@ UI_SMALL static __attribute__((noinline)) void felucca_init(void)
         track_power_on(i);
         trk[i].engine = trk[i].eng_req;       /* (nothing sounds yet: no fade) */
         if (!is_drum(&trk[i])) {
-            trk[i].p[P_ROOT] = 2;             /* D */
-            trk[i].p[P_SCALE] = 16;           /* SHUR (Persian Dastgah-e Shur) */
+            trk[i].p[P_ROOT] = 0;             /* C */
+            trk[i].p[P_SCALE] = 61;           /* KURD-AR (Bayat-e Kord) */
             trk[i].p[P_TMODE] = TM_TRAD;
-            trk[i].p[P_QUANT] = (i == 1u || i == 6u) ? 3 : 2;   /* NEY/ORIENT LD: ORIENT; others: WHITE */
+            trk[i].p[P_QUANT] = (i == 1u || i == 5u) ? 3 : 2;
         }
     }
-    trk[2].p[P_CHORD] = 6;                    /* Track 3 DEM DRONE: DEM voicing */
     song.sel = 0;
     song.master_q12 = 2048;
     autosave_resume();                        /* the project as it was left (project.c) */
-    if (!trk[3].seq_active && is_drum(&trk[3]) && dg_is_east_kit(&trk[3])) {
-        dg_make_east(&trk[3], 1u, 0u);        /* clean boot: 12-step 6/8 Shirin Reng starter groove */
-        song.g[G_HKEY] = 2;                   /* D */
-        song.g[G_HSCL] = 16;                  /* SHUR */
-    }
+    if (!trk[0].seq_active && !trk[1].seq_active && !trk[3].seq_active)
+        pbox_load_khoob_shod();               /* clean boot: 64-step 6-track "Khoob Shod" arrangement */
     song.g[G_SYNC] = (int16_t)lights_sync;    /* a setting of the FM-1 (panel.c) */
     song.g[G_MIDI] = (int16_t)lights_mout;
     song.g[G_ROUTE] = (int16_t)lights_min;

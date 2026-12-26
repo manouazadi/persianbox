@@ -282,17 +282,18 @@ CTL_SMALL static const param_desc_t *track_desc(const track_t *t, uint32_t id)
 }
 
 /* PersianBox power-on & NEW project tracks (kind, engine, preset/kit):
- * 1: PHYS PERSIAN TAR, 2: PHYS PERSIAN NEY, 3: ANALOG DEM DRONE, 4: PERSIAN drum kit,
- * 5: PHYS SANTUR, 6: PHYS KAMANCHEH, 7: ANALOG ORIENT LD, 8: ARABIC drum kit. */
+ * 1: SAMPLE TAR SMP, 2: SAMPLE PERS NEY, 3: SAMPLE BARBAT OUD, 4: PERSIAN drum kit,
+ * 5: SAMPLE SANTUR SMP, 6: SAMPLE KAMAN SMP, 7: PHYS PERSIAN TAR, 8: ARABIC drum kit.
+ * Uses only 1 of 3 big-engine arenas (NARENA=3) so every track has full headroom. */
 static const uint8_t TRK_DEF[NTRK][3] = {
-    {TK_SYNTH, ENGI_PHYS, 0},            /* PERSIAN TAR */
-    {TK_SYNTH, ENGI_PHYS, 12},           /* PERSIAN NEY */
-    {TK_SYNTH, 0, 25},                   /* ANALOG DEM DRONE */
-    {TK_DRUM, DRUM_SAMPLED, 0},          /* PERSIAN kit (Tombak/Daf/Zang) */
-    {TK_SYNTH, ENGI_PHYS, 2},            /* SANTUR */
-    {TK_SYNTH, ENGI_PHYS, 8},            /* KAMANCHEH */
-    {TK_SYNTH, 0, 22},                   /* ANALOG ORIENT LD */
-    {TK_DRUM, DRUM_SAMPLED + 2u, 0},     /* ARABIC kit (Darbuka/Riq/Sagat) */
+    {TK_SYNTH, 4, 0},                    /* Track 1: SAMPLE TAR SMP (Persian Tar) */
+    {TK_SYNTH, 4, 3},                    /* Track 2: SAMPLE PERS NEY (Persian Ney) */
+    {TK_SYNTH, 4, 1},                    /* Track 3: SAMPLE BARBAT OUD (Barbat Oud) */
+    {TK_DRUM, DRUM_SAMPLED, 0},          /* Track 4: PERSIAN kit (Tombak/Daf/Zang) */
+    {TK_SYNTH, 4, 2},                    /* Track 5: SAMPLE SANTUR SMP (Persian Santur) */
+    {TK_SYNTH, 4, 5},                    /* Track 6: SAMPLE KAMAN SMP (Persian Kamancheh) */
+    {TK_SYNTH, ENGI_PHYS, 0},            /* Track 7: PHYS PERSIAN TAR (live physical model jam) */
+    {TK_DRUM, DRUM_SAMPLED + 2u, 0},     /* Track 8: ARABIC kit (Darbuka/Riq/Sagat) */
 };
 static uint32_t trk_def_kind(uint32_t i) { return TRK_DEF[i % NTRK][0]; }
 static uint32_t trk_def_engine(uint32_t i) { return trk_def_kind(i) == TK_SYNTH ? TRK_DEF[i % NTRK][1] : 0u; }

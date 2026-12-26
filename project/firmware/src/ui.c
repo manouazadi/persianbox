@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "PERSIANBOX 1.0.1"  /* Persian, Ottoman/Turkish & Arabic microtonal groovebox mod for the FM-1 */
+#define FELUCCA_VERSION "PERSIANBOX 1.0.2"  /* Persian, Ottoman/Turkish & Arabic microtonal groovebox mod for the FM-1 */
 #endif
 static void project_save(uint32_t slot);
 static void arrangement_save(void);
@@ -1127,8 +1127,9 @@ static const struct { uint8_t kind, e; const char *name; } BANK[] = {
     {BK_EAST, ENGI_FM6, "70S TEHRAN"}, {BK_EAST, ENGI_FM6, "MAQAM BELL"}, {BK_EAST, ENGI_FM6, "OUD FM"},
     {BK_EAST, 0, "ORIENT LD"}, {BK_EAST, 0, "ARAB STR"}, {BK_EAST, 0, "PSYCH BASS"}, {BK_EAST, 0, "DEM DRONE"},
     {BK_EAST, 5, "NEY BREATH"}, {BK_EAST, 5, "SUFI CHOIR"}, {BK_EAST, 5, "TAQSIM PAD"},
-    {BK_EAST, 4, "BARBAT OUD"}, {BK_EAST, 4, "SANTUR SMP"}, {BK_EAST, 4, "PERS NEY"}, {BK_EAST, 4, "QANUN SMP"},
-    {BK_EAST, 4, "EAST KIT"}, {BK_EAST, 4, "DEEP OUD"}, {BK_EAST, 4, "DUST SNTR"}, {BK_EAST, 4, "SUFI NEY"},
+    {BK_EAST, 4, "TAR SMP"}, {BK_EAST, 4, "BARBAT OUD"}, {BK_EAST, 4, "SANTUR SMP"}, {BK_EAST, 4, "PERS NEY"},
+    {BK_EAST, 4, "QANUN SMP"}, {BK_EAST, 4, "KAMAN SMP"}, {BK_EAST, 4, "EAST KIT"}, {BK_EAST, 4, "DEEP OUD"},
+    {BK_EAST, 4, "DUST SNTR"}, {BK_EAST, 4, "SUFI NEY"}, {BK_EAST, 4, "SETAR SMP"}, {BK_EAST, 4, "REBAB SMP"},
     {BK_EAST, 8, "OUD CLOUD"}, {BK_EAST, 8, "SANTUR HAZE"}, {BK_EAST, 8, "NEY DUST"}, {BK_EAST, 8, "QANUN CLD"},
     {BK_EAST, 8, "DEM DRONE"}, {BK_EAST, 8, "SNTR FREEZE"}, {BK_EAST, 8, "QANUN SHM"},
     /* basses */
@@ -1322,7 +1323,7 @@ UI_SMALL static void fav_toggle(int add)                      /* KNOB 4 on the P
 }
 /* (2.7) the settings' side record: the theme (40 bytes, zero: none), then the favourites (ui.c fav) with a magic and a
  * CRC. A 2.7 beta wrote the theme alone (the rest erased: no favourites); an older SLOOP never reads it */
-#define FAVS_MAGIC 0x31464250u                      /* "PBF1": PersianBox BANK[] & first-boot marker */
+#define FAVS_MAGIC 0x32464250u                      /* "PBF2": PersianBox 1.0.2 BANK[] & fresh-boot marker */
 /* (1.8) then the key velocity's calibration (keyvel.c kv_cal_io), with a magic and a CRC: a record without it (1.7 and
  * before) leaves the seeds; 1.7 reads its own part and never these bytes */
 typedef struct {
