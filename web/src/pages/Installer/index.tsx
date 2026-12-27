@@ -338,6 +338,12 @@ const Installer: React.FC<InstallerProps> = ({ meta }) => {
             {log}
           </pre>
         ) : null}
+        <a
+          className={`${tileBtn} mb-3 !bg-[#00A896] font-bold !text-[#0B1226]`}
+          href="../companion/"
+        >
+          {t('companion')}
+        </a>
         <a className={tileBtn} href="../editor/">
           {t('editor')}
         </a>

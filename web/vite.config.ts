@@ -79,6 +79,7 @@ export default defineConfig(({ mode }) => {
               home: resolve(SITE, 'home/index.html'),
               guide: resolve(SITE, 'guide/index.html'),
               installer: resolve(SITE, 'installer/index.html'),
+              companion: resolve(SITE, 'companion/index.html'),
               editor: resolve(SITE, 'editor/index.html'),
               emu: resolve(SITE, 'emu/index.html'),
             }) as Record<string, string>,

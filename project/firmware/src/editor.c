@@ -30,6 +30,7 @@ enum { ED_INFO = 1, ED_GET, ED_SET, ED_DUMP, ED_DESC, ED_STEP_GET, ED_STEP_SET, 
        ED_BK_LIST, ED_BK_GET, ED_BK_PUT,                                        /* v6: backup / restore */
        ED_LOCK_GET, ED_LOCK_SET, ED_MICRO_GET, ED_MICRO_SET,                    /* v7: parameter locks, nudges */
        ED_FILL_GET, ED_FILL_SET,                                                /* v8: fill conditions */
+       ED_INFLECT = 43, ED_LOCK_SLIDE = 44,                                     /* PersianBox 1.0.3: koron/sori/dem & lock slide */
        ED_FM6_GET = 68, ED_FM6_PUT, ED_FM6_LIST, ED_FM6_ERASE };                /* v9: FM6 patches (Felucca's numbers) */
 /* v10 (SLOOP 2.5): DSYN_LIST .. DSYN_PLAY = 72..76, editor_dsyn.c; backup object 9 = the SYN kits */
 /* v11 (SLOOP 2.7): backup object 11 = your theme (gfx.c theme_t), the editor's Theme page */
@@ -1129,7 +1130,7 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
             }
         break;
     }
-    case ED_LOCK_SET: {                                    /* track, step, param [, v14] (no value: delete)
+    case ED_LOCK_SET: {                                    /* track, step, param [, v14 [, slide]] (no value: delete)
                                                             * -> track, step, param, rc, has, v14 */
         track_t *t;
         uint32_t rc = 0, has;
@@ -1143,10 +1144,13 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
             rc = 2;
         else {
             fm1_irq_off();
-            if (na >= 5u)
+            if (na >= 5u) {
                 rc = lock_set(t, a[1], a[2], ed_rv(a + 3)) ? 0u : 3u;   /* 3: no free slot */
-            else
+                if (!rc && na >= 6u)
+                    lock_slide_set(t, a[1], a[2], a[5] != 0u);          /* PersianBox 1.0.3: smooth glide */
+            } else {
                 lock_del(t, a[1], a[2]);
+            }
             fm1_irq_on();
             ui.force = 1;
             if (a[0] == song.sel)
@@ -1206,6 +1210,70 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         ed_b(a[0]);
         ed_b(a[1]);
         ed_b(step_fill(t, a[1]));
+        break;
+    }
+    /* PersianBox 1.0.3: live microtonal bend (koron/sori) & root+5th Dem drone latch over USB */
+    case ED_INFLECT: {                                     /* track, cents+64 [, dem_mode (0 off, 1 on, 2 keep)]
+                                                            * -> track, cents+64, dem_latch */
+        static uint8_t ed_dem_rn[NTRK], ed_dem_fn[NTRK];
+        track_t *t;
+        if (na < 2u || a[0] >= NTRK)
+            return;
+        t = &trk[a[0]];
+        fm1_irq_off();
+        t->inflect_c = (int8_t)clamp((int32_t)a[1] - 64, -64, 63);
+        if (na >= 3u && a[2] <= 1u && !is_drum(t)) {
+            if (a[2] == 1u && !t->dem_latch) {
+                uint32_t rn = (uint32_t)clamp(48 + t->p[P_ROOT], 0, 127);
+                uint32_t fn = (uint32_t)clamp(55 + t->p[P_ROOT], 0, 127);
+                t->dem_latch = 1;
+                ed_dem_rn[a[0]] = (uint8_t)rn;
+                ed_dem_fn[a[0]] = (uint8_t)fn;
+                input_on(t, rn, 76);
+                input_on(t, fn, 64);
+            } else if (a[2] == 0u && t->dem_latch) {
+                uint32_t rn = ed_dem_rn[a[0]] ? ed_dem_rn[a[0]] : (uint32_t)clamp(48 + t->p[P_ROOT], 0, 127);
+                uint32_t fn = ed_dem_fn[a[0]] ? ed_dem_fn[a[0]] : (uint32_t)clamp(55 + t->p[P_ROOT], 0, 127);
+                t->dem_latch = 0;
+                input_off(t, rn);
+                input_off(t, fn);
+            }
+        }
+        fm1_irq_on();
+        ui.force = 1;
+        ed_b(a[0]);
+        ed_b((uint32_t)((int32_t)t->inflect_c + 64));
+        ed_b(t->dem_latch);
+        break;
+    }
+    /* PersianBox 1.0.3: query/toggle LOCK_SLIDE without changing ED_LOCK_GET reply format */
+    case ED_LOCK_SLIDE: {                                  /* track, step, param [, on] -> track, step, param, rc, on */
+        track_t *t;
+        uint32_t rc = 0, on = 0;
+        int k;
+        if (na < 3u || a[0] >= NTRK)
+            return;
+        t = &trk[a[0]];
+        if (a[1] >= NSTEP || a[2] >= P_COUNT) {
+            rc = 1;
+        } else {
+            fm1_irq_off();
+            k = lock_find(t, a[1], a[2], 0);
+            if (k < 0) {
+                rc = 2;
+            } else {
+                if (na >= 4u)
+                    lock_slide_set(t, a[1], a[2], a[3] != 0u);
+                on = (t->lock[k].param & LOCK_SLIDE) ? 1u : 0u;
+            }
+            fm1_irq_on();
+            ui.force = 1;
+        }
+        ed_b(a[0]);
+        ed_b(a[1]);
+        ed_b(a[2]);
+        ed_b(rc);
+        ed_b(on);
         break;
     }
     default:

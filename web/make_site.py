@@ -119,19 +119,20 @@ def app_files(out, version, fw_name, more=()):
     for f in ICONS:
         shutil.copy(HERE / f, app / f)
     manifest = {
-        "name": "BoopBox", "short_name": "BoopBox", "id": "editor/", "start_url": "editor/", "scope": "./",
-        "display": "standalone", "background_color": "#160d2b", "theme_color": "#160d2b",
-        "description": "BoopBox for the M-VAVE FM-1: the editor and the installer, also without internet",
+        "name": "PersianBox Studio", "short_name": "PersianBox", "id": "companion/", "start_url": "companion/", "scope": "./",
+        "display": "standalone", "background_color": "#0B1226", "theme_color": "#0B1226",
+        "description": "PersianBox Studio for the M-VAVE FM-1: mobile companion, 76 scales, sample studio, offline vault, editor and installer",
         "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                   {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                   {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
     }
     (app / "boopbox.webmanifest").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
-    keep = {"installer/": app / "installer" / "index.html", "editor/": app / "editor" / "index.html",
+    keep = {"companion/": app / "companion" / "index.html",
+            "installer/": app / "installer" / "index.html", "editor/": app / "editor" / "index.html",
             "firmware/" + fw_name: out / "firmware" / fw_name, "boopbox.webmanifest": app / "boopbox.webmanifest"}
     for f in more:                                   # (the trainer's package)
         keep["firmware/" + f] = out / "firmware" / f
-    for page in ("installer", "editor"):             # their scripts, styles and fonts
+    for page in ("installer", "editor", "companion"):  # their scripts, styles and fonts
         for f in page_assets(app, page):
             keep[f] = app / f
     for f in ("FUKIAI-LICENSE.txt", "preview-worklet.js", "boopbox-preview.wasm"):
@@ -185,7 +186,7 @@ def main(pkg, version, out, trainer=None):
 
     build_pages()
     app, fw = out, out / "firmware"
-    for d in ("home", "guide", "installer", "editor", "emu", "rooms", "assets", "song"):   # (song: the trainer's song page, gone in 1.9.1)
+    for d in ("home", "guide", "installer", "editor", "companion", "emu", "rooms", "assets", "song"):   # (song: the trainer's song page, gone in 1.9.1)
         if (app / d).exists():
             shutil.rmtree(app / d)
     if (out / "webapp").exists():                   # (the pages were under webapp/ before they moved to the root)
@@ -200,6 +201,8 @@ def main(pkg, version, out, trainer=None):
     inst.write_text(html.replace("const meta = /*META*/null;", "const meta = " + json.dumps(meta) + ";"), encoding="utf-8")
     ed = app / "editor" / "index.html"
     ed.write_text(set_version(ed.read_text(encoding="utf-8"), version), encoding="utf-8")
+    comp = app / "companion" / "index.html"
+    comp.write_text(set_version(comp.read_text(encoding="utf-8"), version), encoding="utf-8")
     offline = (BUILD / "webapp-offline" / "editor" / "index.html").read_text(encoding="utf-8")
     (app / "editor" / "boopbox-editor.html").write_text(offline_editor(offline, version), encoding="utf-8")
 
@@ -217,7 +220,7 @@ def main(pkg, version, out, trainer=None):
     if home.count("<head>") != 1:                                      # assets are relative to home/
         raise SystemExit("home/index.html must contain <head> once; update make_site.py")
     (out / "index.html").write_text(home.replace("<head>", '<head>\n<base href="home/">'), encoding="utf-8")
-    print(f"site: {out}: installer/, editor/, firmware/{name} ({len(raw)} B, {product})"
+    print(f"site: {out}: companion/, installer/, editor/, firmware/{name} ({len(raw)} B, {product})"
           + (f", firmware/{tname}" if tname else ""))
 
 

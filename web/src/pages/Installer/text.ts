@@ -8,11 +8,12 @@ export const TEXT = {
     warn: 'Do not unplug the USB cable while writing.',
     install: 'Install',
     pickBoop:
-      'PersianBox 1.0.2 (Realistic instruments + Khoob Shod starter sequence)',
+      'PersianBox 1.0.3 (Realistic instruments, Khoob Shod + Companion USB Studio)',
     pickTrainer:
       'Learn to make three songs, step by step, on the FM-1 itself. No web editor, a few sounds fewer.',
-    editor:
-      'Editor (after installing: edit sounds and sequences from the computer)',
+    companion:
+      'Open PersianBox Companion Studio (Android + Web — sequences, automations, samples & settings)',
+    editor: 'Legacy desktop editor (edit sounds and sequences from a computer)',
     edOffline:
       'Download the editor to use it without internet on a computer (open the file in Chrome or Edge)',
     appInstall:

@@ -470,6 +470,8 @@ const CMD = {
   MICRO_SET: 40 /* v7 (SLOOP 2.4): parameter locks, nudges */,
   FILL_GET: 41,
   FILL_SET: 42 /* v8 (SLOOP 2.4): the steps' fill conditions */,
+  INFLECT: 43 /* PersianBox 1.0.3: live koron/sori cents & Dem drone latch */,
+  LOCK_SLIDE: 44 /* PersianBox 1.0.3: query/toggle LOCK_SLIDE */,
   FM6_GET: 68,
   FM6_PUT: 69,
   FM6_LIST: 70,
@@ -1291,6 +1293,20 @@ const parse: Parsers = {
     const r = new Reader(a)
     return { track: r.b(), step: r.b(), cond: r.b() % 3 }
   },
+  [CMD.INFLECT](a) {
+    const r = new Reader(a)
+    return { track: r.b(), cents: r.b() - 64, dem: r.b() !== 0 }
+  },
+  [CMD.LOCK_SLIDE](a) {
+    const r = new Reader(a)
+    return {
+      track: r.b(),
+      step: r.b(),
+      param: r.b(),
+      rc: r.b(),
+      slide: r.b() !== 0,
+    }
+  },
   /* v9 FM6 patches: target 0 a track (0..2), 1 a bank slot, 2 a factory patch; packed: the 128-byte record */
   [CMD.FM6_GET](a) {
     return {
@@ -1638,7 +1654,10 @@ function replyMatches(cmd: number, args: number[], a: number[]) {
     case CMD.FILL_GET:
       return a[0] === args[0]
     case CMD.LOCK_SET:
+    case CMD.LOCK_SLIDE:
       return a[0] === args[0] && a[1] === args[1] && a[2] === args[2]
+    case CMD.INFLECT:
+      return a[0] === args[0]
     case CMD.MICRO_SET:
     case CMD.FILL_SET:
       return a[0] === args[0] && a[1] === args[1]
@@ -6338,6 +6357,24 @@ function makeMockDevice(opt: MockOpt = {}): MockDevice {
         b(fillGet(t.fill, a[1]))
         break
       }
+      case CMD.INFLECT: {
+        if (a.length < 2 || a[0] >= NTRK) return null
+        const c = clamp(a[1] - 64, -64, 63)
+        const dem = a.length >= 3 && a[2] <= 1 ? a[2] : 0
+        b(a[0])
+        b(c + 64)
+        b(dem)
+        break
+      }
+      case CMD.LOCK_SLIDE: {
+        if (a.length < 3 || a[0] >= NTRK) return null
+        b(a[0])
+        b(a[1])
+        b(a[2])
+        b(0)
+        b(a.length >= 4 && a[3] ? 1 : 0)
+        break
+      }
       case CMD.DRUM_STEP: {
         /* v5: index [, on 3 x 7 bits, lvl 5 x 7, rat 5 x 7] */
         if (a.length < 1 || a[0] >= NSTEP) return null
@@ -9746,7 +9783,7 @@ const THEME = {
  * list), as in/out pairs of one name, "BoopBox" / "SLOOP" / "Felucca" first, then FM-1, then the generic names. connect() keeps the
  * first pair that answers INFO, so a generic name of other gear is tried and left */
 const FM1_PORT =
-  /fm-1|boopbox|felucca|sloop|clipper|ota|composite|sinco|usb-midi/i
+  /fm-1|persianbox|boopbox|felucca|sloop|clipper|ota|composite|sinco|usb-midi/i
 /** a Web MIDI port, as far as fm1Ports reads it */
 export interface MidiPortLike {
   name?: string | null
@@ -9761,7 +9798,7 @@ function fm1Ports<I extends MidiPortLike, O extends MidiPortLike>(access: {
   const ins = [...access.inputs.values()].filter(live),
     outs = [...access.outputs.values()].filter(live)
   const rank = (n: string) =>
-    /boopbox|felucca|sloop/i.test(n) ? 0 : /fm-1/i.test(n) ? 1 : 2
+    /persianbox|boopbox|felucca|sloop/i.test(n) ? 0 : /fm-1/i.test(n) ? 1 : 2
   const pairs: { input: I; output: O }[] = []
   for (const input of ins) {
     const output =
@@ -9772,6 +9809,37 @@ function fm1Ports<I extends MidiPortLike, O extends MidiPortLike>(access: {
   return pairs.sort(
     (a, b) => rank(a.input.name || '') - rank(b.input.name || ''),
   )
+}
+/* PersianBox 1.0.3 request builders (backwards-compatible additive exports) */
+function reqInflect(tr: number, cents: number, demMode: 0 | 1 | 2 = 2): Req {
+  const c = Math.max(-64, Math.min(63, Math.round(cents))) + 64
+  return [CMD.INFLECT, [tr & 0x7f, c & 0x7f, demMode & 0x03]]
+}
+function reqLockSetSlide(
+  tr: number,
+  step: number,
+  param: number,
+  value: number | null,
+  slide?: boolean,
+): Req {
+  if (value == null)
+    return [CMD.LOCK_SET, [tr & 0x7f, step & 0x7f, param & 0x7f]]
+  const base = [tr & 0x7f, step & 0x7f, param & 0x7f, ...v14enc(value)]
+  if (slide !== undefined) base.push(slide ? 1 : 0)
+  return [CMD.LOCK_SET, base]
+}
+function reqLockSlide(
+  tr: number,
+  step: number,
+  param: number,
+  on?: boolean,
+): Req {
+  return [
+    CMD.LOCK_SLIDE,
+    on === undefined
+      ? [tr & 0x7f, step & 0x7f, param & 0x7f]
+      : [tr & 0x7f, step & 0x7f, param & 0x7f, on ? 1 : 0],
+  ]
 }
 /*PROTO-END*/
 
@@ -9919,4 +9987,7 @@ export {
   THEME,
   FM1_PORT,
   fm1Ports,
+  reqInflect,
+  reqLockSetSlide,
+  reqLockSlide,
 }
