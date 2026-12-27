@@ -478,3 +478,143 @@ export async function loadTapeSession(
     })),
   }
 }
+
+/**
+ * Synthesizes a real, playable 8.0-second 22.05 kHz stereo 4-track Persian
+ * "Khoob Shod" preview loop (Tar, Ney, Barbat, Tombak) so the OP-1 Tape Deck
+ * immediately displays rich, authentic waveforms while keeping
+ * createInitialTapeTracks() empty for unit tests.
+ */
+export function createDemoKhoobShodTapeTracks(): TapeTrackState[] {
+  const sr = 22050
+  const dur = 8.0
+  const n = Math.floor(sr * dur)
+  const base = createInitialTapeTracks()
+  const labels = ['TAR', 'PERS NEY', 'BARBAT', 'TOMBAK']
+  const bpm = 76
+  const beat = 60 / bpm
+  const step = beat / 2 /* 8th-note Persian groove */
+
+  /* Track 1: TAR — crisp plucked harmonic bursts */
+  const tarL = new Float32Array(n)
+  const tarR = new Float32Array(n)
+  const tarNotes = [
+    293.66, 311.13, 349.23, 392.0, 349.23, 311.13, 293.66, 261.63,
+  ]
+  for (let i = 0; i < Math.ceil(dur / step); i++) {
+    const t0 = i * step
+    if (i % 8 === 7) continue
+    const f = tarNotes[i % tarNotes.length]
+    const i0 = Math.floor(t0 * sr)
+    const len = Math.min(n - i0, Math.floor(step * 1.3 * sr))
+    for (let k = 0; k < len; k++) {
+      const t = k / sr
+      const env = Math.exp(-t * 7.5) * Math.min(1, k / 40)
+      const s =
+        (Math.sin(2 * Math.PI * f * t) * 0.55 +
+          Math.sin(4 * Math.PI * f * t) * 0.28 +
+          Math.sin(6 * Math.PI * f * t) * 0.14) *
+        env *
+        (0.55 + 0.35 * ((i * 3) % 2))
+      tarL[i0 + k] += s * 0.88
+      tarR[i0 + k] += s * 0.72
+    }
+  }
+
+  /* Track 2: PERS NEY — expressive breathy undulating melody */
+  const neyL = new Float32Array(n)
+  const neyR = new Float32Array(n)
+  const neyPhrases: [number, number, number][] = [
+    [0.15, 2.2, 392.0],
+    [2.45, 2.1, 349.23],
+    [4.65, 1.8, 311.13],
+    [6.55, 1.3, 293.66],
+  ]
+  for (const [st, d, f] of neyPhrases) {
+    const i0 = Math.floor(st * sr)
+    const len = Math.min(n - i0, Math.floor(d * sr))
+    for (let k = 0; k < len; k++) {
+      const t = k / sr
+      const u = k / Math.max(1, len - 1)
+      const env =
+        Math.sin(Math.PI * Math.pow(u, 0.85)) * (0.7 + 0.3 * Math.sin(t * 5.2))
+      const vib = 1 + 0.008 * Math.sin(2 * Math.PI * 5.4 * t)
+      const s =
+        (Math.sin(2 * Math.PI * f * vib * t) * 0.7 +
+          Math.sin(4 * Math.PI * f * vib * t) * 0.12) *
+        env *
+        0.48
+      neyL[i0 + k] += s * 0.75
+      neyR[i0 + k] += s * 0.92
+    }
+  }
+
+  /* Track 3: BARBAT (Oud) — warm rhythmic strummed drone */
+  const barL = new Float32Array(n)
+  const barR = new Float32Array(n)
+  for (let i = 0; i < Math.ceil(dur / (step * 0.5)); i++) {
+    const i0 = Math.floor(i * step * 0.5 * sr)
+    const len = Math.min(n - i0, Math.floor(step * 0.75 * sr))
+    const f = i % 6 === 0 ? 146.83 : i % 3 === 0 ? 196.0 : 220.0
+    for (let k = 0; k < len; k++) {
+      const t = k / sr
+      const env = Math.exp(-t * 9.0) * Math.min(1, k / 50)
+      const s =
+        (Math.sin(2 * Math.PI * f * t) * 0.65 +
+          Math.sin(4 * Math.PI * f * t) * 0.25) *
+        env *
+        (0.45 + 0.4 * (i % 4 === 0 ? 1 : 0.4))
+      barL[i0 + k] += s * 0.82
+      barR[i0 + k] += s * 0.85
+    }
+  }
+
+  /* Track 4: TOMBAK — crisp percussive tom/bak/snap transients */
+  const tomL = new Float32Array(n)
+  const tomR = new Float32Array(n)
+  const pat = [1.0, 0.0, 0.48, 0.62, 0.92, 0.35, 0.75, 0.25]
+  for (let i = 0; i < Math.ceil(dur / (step * 0.5)); i++) {
+    const hit = pat[i % pat.length]
+    if (hit < 0.05) continue
+    const i0 = Math.floor(i * step * 0.5 * sr)
+    const len = Math.min(n - i0, Math.floor(0.22 * sr))
+    const isLow = i % 4 === 0
+    const f0 = isLow ? 135 : 310
+    for (let k = 0; k < len; k++) {
+      const t = k / sr
+      const freq = f0 * Math.exp(-t * 16)
+      const env = Math.exp(-t * (isLow ? 18 : 34))
+      const noise = (Math.sin(k * 12.9898) * 43758.5453) % 1
+      const s =
+        (Math.sin(2 * Math.PI * freq * t) * (isLow ? 0.85 : 0.45) +
+          noise * (isLow ? 0.12 : 0.42)) *
+        env *
+        hit *
+        0.78
+      tomL[i0 + k] += s
+      tomR[i0 + k] += s
+    }
+  }
+
+  const bufs: [Float32Array, Float32Array][] = [
+    [tarL, tarR],
+    [neyL, neyR],
+    [barL, barR],
+    [tomL, tomR],
+  ]
+  return base.map((tr, i) => ({
+    ...tr,
+    label: labels[i],
+    armed: i === 0,
+    clips: [
+      {
+        id: `demo_khoob_${i}`,
+        startSec: 0,
+        durationSec: dur,
+        sampleRate: sr,
+        left: bufs[i][0],
+        right: bufs[i][1],
+      },
+    ],
+  }))
+}

@@ -116,7 +116,8 @@ def generate():
             [tools / "gen_drumkits.py", GEN / "felucca_drumkits.h"],
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
             [tools / "gen_obv.py", GEN / "felucca_obv.h"],
-            [tools / "gen_logo.py", GEN / "boopbox_logo.h"]]
+            [tools / "gen_logo.py", GEN / "boopbox_logo.h"],
+            [tools / "gen_op1_art.py", GEN / "op1_art.h"]]
     procs = [subprocess.Popen([sys.executable, *map(str, c)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True) for c in cmds]
     failed = []

@@ -11,6 +11,7 @@ import { companionDevice, type Fm1TapeStatus } from '../lib/device'
 import { triggerHaptic, type Store } from '../lib/fm1Pages'
 import {
   computeClipPeaks,
+  createDemoKhoobShodTapeTracks,
   createInitialTapeTracks,
   downmixClipMono,
   dropClipAt,
@@ -75,14 +76,9 @@ export function TapeTab({
     w: 316,
     h: 300,
   })
-  const [tracks, setTracks] = useState<TapeTrackState[]>(() => {
-    const base = createInitialTapeTracks()
-    const names = store.project.tracks.slice(0, 4).map((tr) => tr.name)
-    return base.map((t, i) => ({
-      ...t,
-      label: names[i] ? names[i].slice(0, 10).toUpperCase() : `TRK ${i + 1}`,
-    }))
-  })
+  const [tracks, setTracks] = useState<TapeTrackState[]>(() =>
+    createDemoKhoobShodTapeTracks(),
+  )
   const [playheadSec, setPlayheadSec] = useState<number>(3.0)
   const [viewSpanSec, setViewSpanSec] = useState<number>(8.5)
   const [inSec, setInSec] = useState<number>(1.0)
@@ -251,19 +247,15 @@ export function TapeTab({
             ctx.arc(cx, cy, g, 0, Math.PI * 2)
             ctx.stroke()
           }
-          /* Glowing cyan inner hub ring */
-          ctx.save()
+          /* Crisp razor-thin cyan inner hub ring (no blur haze) */
           ctx.strokeStyle = recording ? k2 : k1
-          ctx.shadowColor = recording ? k2 : k1
-          ctx.shadowBlur = 7
-          ctx.lineWidth = 1.8
+          ctx.lineWidth = 1.4
           ctx.beginPath()
           ctx.arc(cx, cy, 27, 0, Math.PI * 2)
           ctx.stroke()
-          ctx.restore()
 
           ctx.strokeStyle = '#ffffff'
-          ctx.lineWidth = 1.5
+          ctx.lineWidth = 1.25
           ctx.beginPath()
           ctx.arc(cx, cy, 23, 0, Math.PI * 2)
           ctx.stroke()
@@ -272,19 +264,19 @@ export function TapeTab({
           ctx.save()
           ctx.translate(cx, cy)
           ctx.rotate(spin)
-          for (let i = 0; i < 3; i++) {
-            const a = (i * Math.PI * 2) / 3
-            ctx.strokeStyle = '#e8f1ff'
-            ctx.lineWidth = 1.3
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3
+            ctx.strokeStyle = 'rgba(232,241,255,0.85)'
+            ctx.lineWidth = 1.05
             ctx.beginPath()
-            ctx.arc(0, 0, 19, a - 0.35, a + 0.35)
-            ctx.arc(0, 0, 13, a + 0.35, a - 0.35, true)
+            ctx.arc(0, 0, 19.5, a - 0.28, a + 0.28)
+            ctx.arc(0, 0, 13.5, a + 0.28, a - 0.28, true)
             ctx.closePath()
             ctx.stroke()
           }
           /* 8-petal Shamseh star center */
           ctx.strokeStyle = k1
-          ctx.lineWidth = 1.0
+          ctx.lineWidth = 0.9
           for (let i = 0; i < 8; i++) {
             const a = (i * Math.PI) / 4
             ctx.beginPath()
@@ -294,9 +286,9 @@ export function TapeTab({
           }
           ctx.fillStyle = '#000000'
           ctx.strokeStyle = '#ffffff'
-          ctx.lineWidth = 1.2
+          ctx.lineWidth = 1.1
           ctx.beginPath()
-          ctx.arc(0, 0, 4.5, 0, Math.PI * 2)
+          ctx.arc(0, 0, 4.2, 0, Math.PI * 2)
           ctx.fill()
           ctx.stroke()
           ctx.restore()
@@ -332,27 +324,24 @@ export function TapeTab({
           ctx.arc(cx, cy, g, 0, Math.PI * 2)
           ctx.stroke()
         }
-        /* Outer glowing platter rim */
-        ctx.save()
+        /* Outer crisp platter rim (no blur haze) */
         ctx.strokeStyle = k3
-        ctx.shadowColor = k3
-        ctx.shadowBlur = 7
-        ctx.lineWidth = 2.0
+        ctx.lineWidth = 1.5
         ctx.beginPath()
         ctx.arc(cx, cy, r, 0, Math.PI * 2)
         ctx.stroke()
-        ctx.restore()
 
         /* Gold center label & spinning Shamseh marker */
         ctx.save()
         ctx.translate(cx, cy)
         ctx.rotate(spin)
         ctx.strokeStyle = k1
-        ctx.lineWidth = 1.8
+        ctx.lineWidth = 1.35
         ctx.beginPath()
         ctx.arc(0, 0, 26, 0, Math.PI * 2)
         ctx.stroke()
         ctx.strokeStyle = k3
+        ctx.lineWidth = 1.1
         for (let i = 0; i < 8; i++) {
           const a = (i * Math.PI) / 4
           ctx.beginPath()
@@ -362,18 +351,16 @@ export function TapeTab({
         }
         ctx.fillStyle = '#000000'
         ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = 1.1
         ctx.beginPath()
         ctx.arc(0, 0, 4.5, 0, Math.PI * 2)
         ctx.fill()
         ctx.stroke()
         ctx.restore()
 
-        /* S-Shaped curved Tonearm + headshell */
-        ctx.save()
+        /* S-Shaped curved Tonearm + headshell (crisp, zero blur) */
         ctx.strokeStyle = k3
-        ctx.shadowColor = k3
-        ctx.shadowBlur = 5
-        ctx.lineWidth = 2.2
+        ctx.lineWidth = 1.65
         ctx.beginPath()
         ctx.arc(268, 32, 8, 0, Math.PI * 2)
         ctx.stroke()
@@ -390,8 +377,8 @@ export function TapeTab({
         ctx.stroke()
         /* Headshell */
         ctx.strokeStyle = k1
+        ctx.lineWidth = 1.25
         ctx.strokeRect(playing ? 208 : 247, playing ? 122 : 136, 14, 7)
-        ctx.restore()
 
         /* Right-side Pitch / Drive vertical fader */
         ctx.strokeStyle = 'rgba(255,255,255,0.28)'
@@ -1195,6 +1182,16 @@ export function TapeTab({
               }
             >
               REV
+            </button>
+            <button
+              type="button"
+              className="op1-chip"
+              onClick={() => {
+                setTracks(createInitialTapeTracks())
+                store.showToast('Tape wiped blank')
+              }}
+            >
+              CLEAR
             </button>
           </div>
           <div className="op1-bridge-row">
