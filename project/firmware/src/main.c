@@ -349,6 +349,9 @@ UI_SMALL static void fm1_main(void)
 #if FELUCCA_ARRANGER
         sections_flush();                               /* live sections / the recorded song, when quiet */
 #endif
+#if FELUCCA_FLASH
+        tape_service();                                 /* PersianBox 1.1.0: offline 4-track bounce */
+#endif
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
             ui_input();

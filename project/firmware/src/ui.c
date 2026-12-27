@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "PERSIANBOX 1.0.3"  /* Persian, Ottoman/Turkish & Arabic microtonal groovebox mod for the FM-1 */
+#define FELUCCA_VERSION "PERSIANBOX 1.1.0"  /* OP-1 Persian vector UI + 4-track flash tape deck for the FM-1 */
 #endif
 static void project_save(uint32_t slot);
 static void arrangement_save(void);

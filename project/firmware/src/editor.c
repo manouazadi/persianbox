@@ -30,7 +30,7 @@ enum { ED_INFO = 1, ED_GET, ED_SET, ED_DUMP, ED_DESC, ED_STEP_GET, ED_STEP_SET, 
        ED_BK_LIST, ED_BK_GET, ED_BK_PUT,                                        /* v6: backup / restore */
        ED_LOCK_GET, ED_LOCK_SET, ED_MICRO_GET, ED_MICRO_SET,                    /* v7: parameter locks, nudges */
        ED_FILL_GET, ED_FILL_SET,                                                /* v8: fill conditions */
-       ED_INFLECT = 43, ED_LOCK_SLIDE = 44,                                     /* PersianBox 1.0.3: koron/sori/dem & lock slide */
+       ED_INFLECT = 43, ED_LOCK_SLIDE = 44, ED_TAPE = 45,                       /* PersianBox 1.0.3/1.1.0: koron/sori/dem, slide, 4-track tape */
        ED_FM6_GET = 68, ED_FM6_PUT, ED_FM6_LIST, ED_FM6_ERASE };                /* v9: FM6 patches (Felucca's numbers) */
 /* v10 (SLOOP 2.5): DSYN_LIST .. DSYN_PLAY = 72..76, editor_dsyn.c; backup object 9 = the SYN kits */
 /* v11 (SLOOP 2.7): backup object 11 = your theme (gfx.c theme_t), the editor's Theme page */
@@ -1274,6 +1274,46 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         ed_b(a[2]);
         ed_b(rc);
         ed_b(on);
+        break;
+    }
+    /* PersianBox 1.1.0: OP-1 4-track flash tape control/query over USB */
+    case ED_TAPE: {                                        /* [op, val] -> play, mute, half, rev, lofi, has, is_tape, sel */
+        uint32_t op = na >= 1u ? a[0] : 0u;
+        uint32_t val = na >= 2u ? a[1] : 0u;
+        uint32_t has = 0u, ist = 0u, k;
+        if (tape.seen_gen != smp_user_gen)
+            tape_scan();
+        if (op == 1u) {
+            if (na >= 2u)
+                tape.play = (uint8_t)(val != 0u && tape.max_n);
+            else
+                tape_toggle_play();
+        } else if (op == 2u) {
+            tape.mute = (uint8_t)(val & 0x0Fu);
+        } else if (op == 3u) {
+            tape.half = (uint8_t)(val != 0u);
+        } else if (op == 4u) {
+            tape.rev = (uint8_t)(val != 0u);
+        } else if (op == 5u) {
+            tape.lofi = (uint8_t)(val != 0u);
+        } else if (op == 6u && val < TAPE_NTRK) {
+            tape_request_bounce(val);
+        } else if (op == 7u && val < TAPE_NTRK) {
+            tape.erase_req = (uint8_t)(val + 1u);
+        }
+        for (k = 0; k < TAPE_NTRK; k++) {
+            if (tape.has_audio[k]) has |= 1u << k;
+            if (tape.is_tape[k]) ist |= 1u << k;
+        }
+        ui.force = 1;
+        ed_b(tape.play);
+        ed_b(tape.mute & 0x0Fu);
+        ed_b(tape.half);
+        ed_b(tape.rev);
+        ed_b(tape.lofi);
+        ed_b(has);
+        ed_b(ist);
+        ed_b(tape.sel);
         break;
     }
     default:

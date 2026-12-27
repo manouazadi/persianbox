@@ -8,6 +8,7 @@ import {
   reqInflect,
   reqLockSetSlide,
   reqLockSlide,
+  reqTape,
   unframe,
 } from '../../Editor/lib/proto'
 import { FM1_FAMILIES, FM1_FAMILY_ORDER } from '../lib/fm1Pages'
@@ -37,6 +38,14 @@ import {
   shiftSteps,
   transposeTrack,
 } from '../lib/seqTools'
+import {
+  createInitialTapeTracks,
+  dropClipAt,
+  encodeWav16Stereo,
+  liftClipAt,
+  mixTapeToStereo,
+  splitClipAt,
+} from '../lib/tapeEngine'
 import { PALETTES } from '../lib/themes'
 import { MAX_LOCKS, P } from '../lib/types'
 import {
@@ -242,5 +251,105 @@ describe('PersianBox Neo-OLED fm1Pages.ts & themes.ts', () => {
       expect(pal.vars['--pb-k3']).toBeTruthy()
       expect(pal.vars['--pb-k4']).toBeTruthy()
     }
+  })
+})
+
+describe('PersianBox 1.1.0 proto.ts CMD.TAPE & tapeEngine.ts', () => {
+  it('builds and parses CMD.TAPE (45) requests and mock replies', () => {
+    const [cmd, args] = reqTape(6, 2)
+    expect(cmd).toBe(CMD.TAPE)
+    expect(args).toEqual([6, 2])
+    const parsed = parse[CMD.TAPE]([1, 0x05, 1, 1, 0, 0x07, 0x07, 2])
+    expect(parsed).toEqual({
+      play: true,
+      mute: 5,
+      half: true,
+      rev: true,
+      lofi: false,
+      has: 7,
+      isTape: 7,
+      sel: 2,
+    })
+  })
+
+  it('splits, lifts, drops clips, mixes 0.5x/2x/REV with Vinyl drive/EQ, and encodes 16-bit WAV', () => {
+    const sr = 1000
+    const len = 1000
+    const left = new Float32Array(len)
+    const right = new Float32Array(len)
+    for (let i = 0; i < len; i++) {
+      left[i] = Math.sin((i / sr) * Math.PI * 2 * 10) * 0.5
+      right[i] = (i / len) * 0.8 - 0.4
+    }
+    const baseClip = {
+      id: 'c1',
+      startSec: 0,
+      durationSec: 1,
+      sampleRate: sr,
+      left,
+      right,
+    }
+    const split = splitClipAt([baseClip], 0.5)
+    expect(split).toHaveLength(2)
+    expect(split[0].durationSec).toBeCloseTo(0.5, 2)
+    expect(split[1].startSec).toBeCloseTo(0.5, 2)
+
+    const { clips: afterLift, lifted } = liftClipAt(split, 0.2)
+    expect(lifted).not.toBeNull()
+    expect(afterLift).toHaveLength(1)
+
+    const dropped = dropClipAt(afterLift, lifted!, 1.0)
+    expect(dropped).toHaveLength(2)
+    expect(dropped[1].startSec).toBeCloseTo(1.0, 2)
+
+    const tracks = createInitialTapeTracks()
+    tracks[0].clips = [baseClip]
+
+    const halfMix = mixTapeToStereo(tracks, {
+      sampleRate: sr,
+      startSec: 0,
+      endSec: 1,
+      speed: 0.5,
+      reverse: false,
+      vinylDrive: 0.4,
+      eqLow: 3,
+      eqMid: 0,
+      eqHigh: -2,
+    })
+    expect(halfMix.left.length).toBe(2000)
+
+    const doubleMix = mixTapeToStereo(tracks, {
+      sampleRate: sr,
+      startSec: 0,
+      endSec: 1,
+      speed: 2,
+      reverse: false,
+      vinylDrive: 0,
+      eqLow: 0,
+      eqMid: 0,
+      eqHigh: 0,
+    })
+    expect(doubleMix.left.length).toBe(500)
+
+    const revMix = mixTapeToStereo(tracks, {
+      sampleRate: sr,
+      startSec: 0,
+      endSec: 1,
+      speed: 1,
+      reverse: true,
+      vinylDrive: 0,
+      eqLow: 0,
+      eqMid: 0,
+      eqHigh: 0,
+    })
+    expect(revMix.right[0]).toBeGreaterThan(
+      revMix.right[revMix.right.length - 1],
+    )
+
+    const wav = encodeWav16Stereo(revMix.left, revMix.right, sr)
+    expect(String.fromCharCode(...wav.slice(0, 4))).toBe('RIFF')
+    expect(String.fromCharCode(...wav.slice(8, 12))).toBe('WAVE')
+    expect(String.fromCharCode(...wav.slice(36, 40))).toBe('data')
+    expect(wav.length).toBe(44 + revMix.left.length * 4)
   })
 })

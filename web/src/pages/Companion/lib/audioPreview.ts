@@ -9,6 +9,8 @@ import type { CompanionProject, TrackState } from './types'
 
 class AudioPreviewEngine {
   private ctx: AudioContext | null = null
+  private masterGain: GainNode | null = null
+  private streamDest: MediaStreamAudioDestinationNode | null = null
   private timer: number | null = null
   private stepIdx = 0
   private onStep: ((step: number) => void) | null = null
@@ -27,11 +29,33 @@ class AudioPreviewEngine {
           .webkitAudioContext
       if (!AC) return null
       this.ctx = new AC()
+      this.masterGain = this.ctx.createGain()
+      this.masterGain.gain.value = 1
+      this.masterGain.connect(this.ctx.destination)
+      if (typeof this.ctx.createMediaStreamDestination === 'function') {
+        this.streamDest = this.ctx.createMediaStreamDestination()
+        this.masterGain.connect(this.streamDest)
+      }
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume()
     }
     return this.ctx
+  }
+
+  public getAudioContext(): AudioContext | null {
+    return this.ensureCtx()
+  }
+
+  public getMasterStream(): MediaStream | null {
+    this.ensureCtx()
+    return this.streamDest?.stream ?? null
+  }
+
+  private getOutNode(): AudioNode | null {
+    const ctx = this.ensureCtx()
+    if (!ctx) return null
+    return this.masterGain ?? ctx.destination
   }
 
   public playNote(
@@ -42,7 +66,8 @@ class AudioPreviewEngine {
     filterOverride?: number,
   ): void {
     const ctx = this.ensureCtx()
-    if (!ctx) return
+    const out = this.getOutNode()
+    if (!ctx || !out) return
     const now = ctx.currentTime
     const cents =
       scaleCentsAt(track.scale, track.root, midi, track.tmode) + track.inflect
@@ -85,14 +110,15 @@ class AudioPreviewEngine {
 
     osc.connect(filter)
     filter.connect(gain)
-    gain.connect(ctx.destination)
+    gain.connect(out)
     osc.start(now)
     osc.stop(now + durationSec + rel + 0.04)
   }
 
   public playDrum(lane: number, lvl = 2, trackLevel = 96): void {
     const ctx = this.ensureCtx()
-    if (!ctx) return
+    const out = this.getOutNode()
+    if (!ctx || !out) return
     const now = ctx.currentTime
     const amp = ([0.06, 0.11, 0.18, 0.25][lvl & 3] || 0.15) * (trackLevel / 127)
     if (lane === 0 || lane === 6) {
@@ -104,7 +130,7 @@ class AudioPreviewEngine {
       osc.frequency.exponentialRampToValueAtTime(52, now + 0.14)
       gain.gain.setValueAtTime(amp, now)
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19)
-      osc.connect(gain).connect(ctx.destination)
+      osc.connect(gain).connect(out)
       osc.start(now)
       osc.stop(now + 0.22)
     } else {
@@ -125,7 +151,7 @@ class AudioPreviewEngine {
         0.0001,
         now + (lane === 2 ? 0.08 : 0.04),
       )
-      src.connect(flt).connect(gain).connect(ctx.destination)
+      src.connect(flt).connect(gain).connect(out)
       src.start(now)
     }
   }
@@ -149,7 +175,8 @@ class AudioPreviewEngine {
     }
     if (existing) return
     const ctx = this.ensureCtx()
-    if (!ctx) return
+    const out = this.getOutNode()
+    if (!ctx || !out) return
     const osc1 = ctx.createOscillator()
     const osc2 = ctx.createOscillator()
     const flt = ctx.createBiquadFilter()
@@ -164,7 +191,7 @@ class AudioPreviewEngine {
     gain.gain.setTargetAtTime(0.06, ctx.currentTime, 0.12)
     osc1.connect(flt)
     osc2.connect(flt)
-    flt.connect(gain).connect(ctx.destination)
+    flt.connect(gain).connect(out)
     osc1.start()
     osc2.start()
     this.demNodes.set(track.id, { osc1, osc2, gain })
@@ -172,12 +199,13 @@ class AudioPreviewEngine {
 
   public playBuffer(buffer: AudioBuffer, startFrac = 0, endFrac = 1): void {
     const ctx = this.ensureCtx()
-    if (!ctx) return
+    const out = this.getOutNode()
+    if (!ctx || !out) return
     const src = ctx.createBufferSource()
     src.buffer = buffer
     const s = Math.max(0, startFrac * buffer.duration)
     const d = Math.max(0.02, (endFrac - startFrac) * buffer.duration)
-    src.connect(ctx.destination)
+    src.connect(out)
     src.start(ctx.currentTime, s, d)
   }
 

@@ -472,6 +472,7 @@ const CMD = {
   FILL_SET: 42 /* v8 (SLOOP 2.4): the steps' fill conditions */,
   INFLECT: 43 /* PersianBox 1.0.3: live koron/sori cents & Dem drone latch */,
   LOCK_SLIDE: 44 /* PersianBox 1.0.3: query/toggle LOCK_SLIDE */,
+  TAPE: 45 /* PersianBox 1.1.0: OP-1 4-track flash tape */,
   FM6_GET: 68,
   FM6_PUT: 69,
   FM6_LIST: 70,
@@ -1307,6 +1308,18 @@ const parse: Parsers = {
       slide: r.b() !== 0,
     }
   },
+  [CMD.TAPE](a) {
+    return {
+      play: !!a[0],
+      mute: (a[1] ?? 0) & 0x0f,
+      half: !!a[2],
+      rev: !!a[3],
+      lofi: !!a[4],
+      has: (a[5] ?? 0) & 0x0f,
+      isTape: (a[6] ?? 0) & 0x0f,
+      sel: (a[7] ?? 0) & 0x03,
+    }
+  },
   /* v9 FM6 patches: target 0 a track (0..2), 1 a bank slot, 2 a factory patch; packed: the 128-byte record */
   [CMD.FM6_GET](a) {
     return {
@@ -1658,6 +1671,8 @@ function replyMatches(cmd: number, args: number[], a: number[]) {
       return a[0] === args[0] && a[1] === args[1] && a[2] === args[2]
     case CMD.INFLECT:
       return a[0] === args[0]
+    case CMD.TAPE:
+      return true
     case CMD.MICRO_SET:
     case CMD.FILL_SET:
       return a[0] === args[0] && a[1] === args[1]
@@ -4345,6 +4360,16 @@ export interface MockState {
   solo: number
   g: number[]
   slots: (MockProject | null)[]
+  tape: {
+    play: number
+    mute: number
+    half: number
+    rev: number
+    lofi: number
+    has: number
+    isTape: number
+    sel: number
+  }
   smp: MockSmpSlot[]
   bank: ({
     engine: number
@@ -5621,6 +5646,16 @@ function makeMockDevice(opt: MockOpt = {}): MockDevice {
     v14: false,
     lastReq: 0,
     playing: false,
+    tape: {
+      play: 0,
+      mute: 0,
+      half: 0,
+      rev: 0,
+      lofi: 0,
+      has: 3,
+      isTape: 3,
+      sel: 0,
+    },
     /* v12 (LIVE): the transport's start, the sections (A..D: playing, asked for at a time), song mode, SONG REC, fills,
        the punch-in effect, REC waiting for a note, undo (0 none, 1 undo, 2 redo), a store waiting for its second press,
        the taps of TAP, the MIDI the editor played (notes) */
@@ -6373,6 +6408,33 @@ function makeMockDevice(opt: MockOpt = {}): MockDevice {
         b(a[2])
         b(0)
         b(a.length >= 4 && a[3] ? 1 : 0)
+        break
+      }
+      case CMD.TAPE: {
+        const op = a.length >= 1 ? a[0] : 0
+        const val = a.length >= 2 ? a[1] : 0
+        const tp = st.tape
+        if (op === 1) tp.play = a.length >= 2 ? (val ? 1 : 0) : tp.play ^ 1
+        else if (op === 2) tp.mute = val & 0x0f
+        else if (op === 3) tp.half = val ? 1 : 0
+        else if (op === 4) tp.rev = val ? 1 : 0
+        else if (op === 5) tp.lofi = val ? 1 : 0
+        else if (op === 6 && val < 4) {
+          tp.has |= 1 << val
+          tp.isTape |= 1 << val
+          tp.sel = val
+        } else if (op === 7 && val < 4) {
+          tp.has &= ~(1 << val)
+          tp.isTape &= ~(1 << val)
+        }
+        b(tp.play)
+        b(tp.mute & 0x0f)
+        b(tp.half)
+        b(tp.rev)
+        b(tp.lofi)
+        b(tp.has & 0x0f)
+        b(tp.isTape & 0x0f)
+        b(tp.sel & 0x03)
         break
       }
       case CMD.DRUM_STEP: {
@@ -9841,6 +9903,9 @@ function reqLockSlide(
       : [tr & 0x7f, step & 0x7f, param & 0x7f, on ? 1 : 0],
   ]
 }
+function reqTape(op = 0, val = 0): Req {
+  return [CMD.TAPE, [op & 0x7f, val & 0x7f]]
+}
 /*PROTO-END*/
 
 export {
@@ -9990,4 +10055,5 @@ export {
   reqInflect,
   reqLockSetSlide,
   reqLockSlide,
+  reqTape,
 }

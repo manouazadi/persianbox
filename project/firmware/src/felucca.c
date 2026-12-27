@@ -163,6 +163,9 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 #endif
 #include "upreset.c"          /* user presets (read in the XIP window; the host test keeps a RAM mirror) */
 #include "project.c"
+#if FELUCCA_FLASH
+#include "tape_flash.c"       /* PersianBox 1.1.0: OP-1 4-track bounce into USR1..USR4 */
+#endif
 #if FELUCCA_TRAINER
 #include "trainer.c"          /* the lessons (FELUCCA_TRAINER builds): the coach over the UI */
 #endif

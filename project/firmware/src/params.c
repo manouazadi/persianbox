@@ -503,7 +503,7 @@ static const param_desc_t PS_DESC[PS_COUNT] = {
     [PS_HFOL] = PE("FOLLOW", N_HFOL, 0),
 };
 enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_BROWSE, GR_SLOTS, GR_USER, GR_TRK,
-       GR_SLCR, GR_INS };
+       GR_SLCR, GR_INS, GR_TAPE, GR_INST, GR_DOME, GR_PEACOCK, GR_CAMEL, GR_SKY, GR_FLOW };
 
 typedef struct {
     const char *title;
@@ -519,26 +519,26 @@ static const page_t PAGES[] = {
     {"LFO 2", FAM_LFO, SC_TRACK, GR_LFO, {P_LSYNC, P_LTRIG, P_LPOL, 0xFF}},   /* 2.6 (Felucca 1.4): SYNC TRIG POL */
     {"LFO DEST", FAM_LFO, SC_TRACK, GR_NONE, {P_LD_PIT, P_LD_FLT, P_LD_SHP, P_LD_AMP}},
     {"FX", FAM_FX, SC_TRACK, GR_FX, {P_DIST, P_CHOR, P_DLY, P_REV}},
-    {"FILTER", FAM_FX, SC_TRACK, GR_NONE, {P_TFLT, P_IMIX, 0xFF, 0xFF}},   /* the track's filter (drum track too); 1.2:
+    {"FILTER", FAM_FX, SC_TRACK, GR_DOME, {P_TFLT, P_IMIX, 0xFF, 0xFF}},   /* the track's filter (drum track too); 1.2:
                                                        * the INSERT's dry / wet beside it (INSERT 2, a page of one, gone) */
     {"SLICER", FAM_FX, SC_TRACK, GR_SLCR, {P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH}},   /* drum track too */
-    {"INSERT", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IA, P_IB, P_IC}},   /* 2.6 (Felucca 1.5): the track's INSERT (fx.c), */
-    {"DLY", FAM_FX, SC_GLOBAL, GR_NONE, {G_DTIME, G_DFDBK, G_DCOLOR, G_DMIX}},
-    {"REV/CHO", FAM_FX, SC_GLOBAL, GR_NONE, {G_RSIZE, G_RDAMP, G_CRATE, G_CDEPTH}},
+    {"INSERT", FAM_FX, SC_TRACK, GR_DOME, {P_ITYPE, P_IA, P_IB, P_IC}},   /* 2.6 (Felucca 1.5): the track's INSERT (fx.c), */
+    {"DLY", FAM_FX, SC_GLOBAL, GR_PEACOCK, {G_DTIME, G_DFDBK, G_DCOLOR, G_DMIX}},
+    {"REV/CHO", FAM_FX, SC_GLOBAL, GR_PEACOCK, {G_RSIZE, G_RDAMP, G_CRATE, G_CDEPTH}},
     {"PERF", FAM_FX, SC_GLOBAL, GR_NONE, {G_PFXT, G_PFXL, G_PFXQ, 0xFF}},   /* the punch-in FX: target, latch, quantized */
     {"SEL", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_QUANT, P_CHORD}},
     {"SEL 2", FAM_SCL, SC_TRACK, GR_SCALE, {P_TRANS, P_STRUM, P_VLEAD, 0xFF}},   /* (2.4: the chords played) */
     {"HARMONY", FAM_SCL, SC_GLOBAL, GR_NONE, {G_HKEY, G_HSCL, G_HQ, G_HPROG}},   /* the song's key, scale (harmony.c) */
     {"FOLLOW", FAM_SCL, SC_PATT, GR_NONE, {PS_HFOL, 0xFF, 0xFF, 0xFF}},   /* how the track follows it */
     {"CHORDS", FAM_SCL, SC_HARM, GR_NONE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* the progression, live chords (ui_pats.c) */
-    {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
-    {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},
-    {"FILTER", FAM_EDIT, SC_TRACK, GR_NONE, {P_FTYPE, P_E4, P_E5, P_E7}},   /* ANALOG only (2.6, Felucca 1.5): TYPE CUT
+    {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_INST, {P_E0, P_E1, P_E2, P_E3}},
+    {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_INST, {P_E4, P_E5, P_E6, P_E7}},
+    {"FILTER", FAM_EDIT, SC_TRACK, GR_DOME, {P_FTYPE, P_E4, P_E5, P_E7}},   /* ANALOG only (2.6, Felucca 1.5): TYPE CUT
                                                                           * RES KTR (page_shown) */
     {"VOICE", FAM_EDIT, SC_TRACK, GR_NONE, {P_VOICE, P_GLIDE, P_GLMODE, P_PRIO}},
     {"VOICE 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_ALLOC, P_DETUNE, P_PAN, P_MUTE}},
-    {"GLOBAL", FAM_GLO, SC_GLOBAL, GR_NONE, {G_BPM, G_SWING, G_CLOCK, G_TUNE}},
-    {"MASTER", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DUST, G_DUCK, G_FILT, G_ROLL}},
+    {"GLOBAL", FAM_GLO, SC_GLOBAL, GR_SKY, {G_BPM, G_SWING, G_CLOCK, G_TUNE}},
+    {"MASTER", FAM_GLO, SC_GLOBAL, GR_FLOW, {G_DUST, G_DUCK, G_FILT, G_ROLL}},
     {"DRUMS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DRLVL, G_DRREV, G_DRDLY, 0xFF}},   /* the drum track's mix (1.2: its MIDI
                                                                            * channel on MIDI only) */
     {"TEXTURE", FAM_GLO, SC_GLOBAL, GR_NONE, {G_TXSRC, G_TXLVL, G_TXTONE, G_TXMOVE}},   /* 2.6: the bed under the mix */
@@ -548,14 +548,15 @@ static const page_t PAGES[] = {
     {"MIDI 2", FAM_MIDI, SC_GLOBAL, GR_NONE, {G_CH5, G_CH6, G_CH7, G_CH8}},   /* eight tracks: tracks 5..8's channels */
     {"MIDI 3", FAM_MIDI, SC_GLOBAL, GR_NONE, {G_ROUTE, G_CHOTH, G_MIDI, G_BEND}},   /* IN, OTHER, OUT, BEND */
     {"MIDI 4", FAM_MIDI, SC_GLOBAL, GR_NONE, {G_FXCH, G_DRMAP, G_RMCH, G_CLKOUT}},   /* the punch-in FX over MIDI, ... */
-    {"SYSTEM", FAM_MIDI, SC_GLOBAL, GR_NONE, {G_SYNC, G_INFO, 0xFF, 0xFF}},   /* the clock it follows, USB (1.2: IN and
+    {"SYSTEM", FAM_MIDI, SC_GLOBAL, GR_SKY, {G_SYNC, G_INFO, 0xFF, 0xFF}},   /* the clock it follows, USB (1.2: IN and
                                                                            * OUT on MIDI 3 only) */
     {"PRESETS", FAM_BROWSE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* browser: PRESETS knob / KNOB 1 */
     {"USER", FAM_SAVE, SC_GLOBAL, GR_USER, {0xFF, 0xFF, 0xFF, 0xFF}},       /* user presets: SLOT LOAD ERASE SAVE */
     {"SECTION", FAM_SAVE, SC_GLOBAL, GR_SLOTS, {G_SLOT, 0xFF, G_LOAD, G_SAVE}},   /* ("PROJECT" before 2.7) */   /* (KNOB 2: ERASE, 2.6: ui_input.c) */
+    {"TAPE", FAM_SAVE, SC_GLOBAL, GR_TAPE, {0xFF, 0xFF, 0xFF, 0xFF}},       /* PersianBox 1.1.0: OP-1 4-track flash tape */
     {"TOOLS", FAM_SAVE, SC_GLOBAL, GR_NONE, {G_CLRSEQ, G_INITSND, G_KIND, G_NEWPRJ}},   /* (KIND: synth <-> drum track) */
     {"CLEAR", FAM_SAVE, SC_GLOBAL, GR_NONE, {G_CLRSONG, 0xFF, 0xFF, 0xFF}},   /* the whole song at once (ui_input.c song_clear) */
-    {"ARP", FAM_ARP, SC_TRACK, GR_NONE, {P_AMODE, P_ARATE, P_AOCT, P_AGATE}},   /* (2.7.2: its values large, as ARP 2:
+    {"ARP", FAM_ARP, SC_TRACK, GR_CAMEL, {P_AMODE, P_ARATE, P_AOCT, P_AGATE}},   /* (2.7.2: its values large, as ARP 2:
                                                        * GR_ARP was never drawn, the middle stayed empty) */
     {"ARP 2", FAM_ARP, SC_TRACK, GR_NONE, {P_ASWING, P_APROB, P_AHOLD, P_AORDER}},
     {"NOTES", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* (2.7.2: the NOTES editor; "STEP" before) */

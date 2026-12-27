@@ -181,14 +181,16 @@ UI_SMALL static void draw_frame(void)
         lcd_fill(i * 60u - 1u, H_HEAD + 4, 1, Y_SEP_END - H_HEAD - 4, C_LINE);
 }
 
-/* one column: [icon] LABEL / value unit / gauge, redrawn only when it changed.
+#include "ui_op1_art.c"
+
+/* one column: [icon] LABEL / value unit / OP-1 arc gauge, redrawn only when it changed.
  * ratio: 0..1000 for the gauge, -1 = no gauge. icon: ICON_* (icons.c), ICON_AUTO = by label */
 #define LABEL_X (FELUCCA_ICONS ? ICON_CELL + ICON_GAP : 0)
 UI_SMALL static void draw_column(uint32_t c, const char *label, const char *val, const char *unit, uint16_t vc,
                         int32_t ratio, uint32_t icon)
 {
     char l[8], v[8], u[8], key[32];
-    int32_t x, gw = 52, fx;
+    int32_t x, gw = 36, fx;
     if (icon == ICON_AUTO)
         icon = icon_for_label(label);
     fit(l, label, &FONT_S, 54 - LABEL_X);
@@ -231,12 +233,15 @@ UI_SMALL static void draw_column(uint32_t c, const char *label, const char *val,
     cv_text(l[0] ? LABEL_X : 0, 0, &FONT_S, l, C_GRAY);
     x = cv_text(0, Y_VALUE - Y_LABEL, &FONT_S, v, vc);
     cv_text(x + 3, Y_VALUE - Y_LABEL, &FONT_S, u, C_DIM);
-    if (ratio >= 0) {                                   /* gauge: track, fill, 1 px end line */
+    if (ratio >= 0) {                                   /* OP-1 thin track + 220° 4-color arc dial */
         int32_t gy = Y_GAUGE - Y_LABEL;
+        uint16_t ac = vc == C_DIM ? C_DIM : UI_COL[c & 3u];
+        uint16_t ad = vc == C_DIM ? C_LINE : UI_DIM[c & 3u];
         fx = ratio * gw / 1000;
         cv_rect(0, gy + 1, gw, 1, C_LINE);
-        cv_rect(0, gy, fx, 3, vc == C_DIM ? C_DIM : UI_DIM[c & 3u]);
-        cv_rect(fx, gy - 1, 1, 5, vc == C_DIM ? C_HI : vc);
+        cv_rect(0, gy, fx, 2, ac);
+        cv_rect(fx, gy - 1, 1, 4, vc == C_DIM ? C_HI : vc);
+        op1_draw_arc_col(46, gy - 1, 5, ratio, ac, ad);
     }
     cv_blit(c * 60u + 4u, Y_LABEL);
 }
@@ -531,6 +536,13 @@ UI_SMALL static uint32_t graph_signature(void)
 #endif
     if (pg->graph == GR_SLCR && t->p[P_SLCR])        /* the SLICER's step playing */
         h ^= (sl[song.sel].idx + 1u) * 2654435761u;
+    if (pg->graph == GR_TAPE)                        /* PersianBox 1.1.0: tape transport & reel angle */
+        h ^= (tape.pos_q8 >> 10) * 2654435761u ^ ((uint32_t)tape.play << 1) ^ ((uint32_t)tape.mute << 4) ^
+             ((uint32_t)tape.sel << 10) ^ ((uint32_t)tape.lofi << 12) ^ ((uint32_t)tape.half << 13) ^
+             ((uint32_t)tape.rev << 14) ^ ((uint32_t)tape.overwrite_arm << 16) ^ (smp_user_gen * 977u);
+    if (pg->graph == GR_PEACOCK || pg->graph == GR_INST || pg->graph == GR_CAMEL || pg->graph == GR_LFO ||
+        pg->graph == GR_SKY || pg->graph == GR_FLOW || (pg->graph == GR_STEPS && is_drum(t)))
+        h ^= (ui.frame / 2u) * 2246822519u;
     if (pg->graph == GR_SLOTS)                       /* (a checksum over each slot) */
         for (i = 0; i < 4u; i++)
             h ^= (uint32_t)project_used(i) << (20u + i);
@@ -919,13 +931,16 @@ UI_SMALL static void draw_graph(void)
     } else {
         switch (pg->graph) {
         case GR_ADSR:
-            graph_adsr(t, c);
+            op1_draw_adsr(t);
             break;
         case GR_LFO:
-            graph_lfo(t, c);
+            op1_draw_camel_lfo(t);
             break;
         case GR_STEPS:
-            graph_steps(t, c);
+            if (is_drum(t))
+                op1_draw_perc_seq(t);
+            else
+                graph_steps(t, c);
             break;
         case GR_ROLL:
             cv_oy = 0;
@@ -935,10 +950,31 @@ UI_SMALL static void draw_graph(void)
             graph_scale(t, c);
             break;
         case GR_FX:
-            graph_fx(t, c);
+            op1_draw_peacock_fx(t);
             break;
         case GR_SLCR:
             graph_slicer(t, c);
+            break;
+        case GR_TAPE:
+            op1_draw_tape();
+            break;
+        case GR_INST:
+            op1_draw_instrument(t);
+            break;
+        case GR_DOME:
+            op1_draw_dome_eq(t);
+            break;
+        case GR_PEACOCK:
+            op1_draw_peacock_fx(t);
+            break;
+        case GR_CAMEL:
+            op1_draw_camel_lfo(t);
+            break;
+        case GR_SKY:
+            op1_draw_skyline_glo();
+            break;
+        case GR_FLOW:
+            op1_draw_flow_master();
             break;
         case GR_BROWSE:
             cv_oy = 0;
@@ -1130,6 +1166,19 @@ UI_SMALL static void draw_columns(void)
         fmt_int(u + 1, gs[cg + 1u] - gs[cg]);
         draw_column(2, "SOUND", val, u, VAL(2u), -1, ICON_NONE);
         draw_column(3, "FAV", !is_drum(TSEL) && fav_has(fav_key()) ? "ON" : "--", "", VAL(3u), -1, ICON_NONE);   /* (2.7) KNOB 4 */
+        return;
+    }
+    if (cur_page()->graph == GR_TAPE) {                  /* PersianBox 1.1.0: OP-1 4-track flash tape */
+        static const char *const TFX[4] = {"NORM", "0.5X", "REV", "R+0.5"};
+        char tv[8] = "USR1";
+        uint32_t m = (tape.half ? 1u : 0u) | (tape.rev ? 2u : 0u);
+        tv[3] = (char)('1' + (tape.sel & 3u));
+        draw_column(0, "TRK", tv, tape.has_audio[tape.sel] ? "*" : "", VAL(0u), (int32_t)tape.sel * 333, ICON_NONE);
+        draw_column(1, "RATE", tape.lofi ? "11K" : "22K", tape.lofi ? "LO" : "HI", VAL(1u), tape.lofi ? 1000 : 0,
+                    ICON_NONE);
+        draw_column(2, "ACT", tape.overwrite_arm ? "CONF" : "BNC", tape.play ? "ON" : "CLR",
+                    tape.overwrite_arm ? C_AMB : C_HI, -1, ICON_NONE);
+        draw_column(3, "FX", TFX[m], "", VAL(3u), (int32_t)m * 333, ICON_NONE);
         return;
     }
     if (cur_page()->graph == GR_USER) {                  /* SLOT, then three GO buttons */

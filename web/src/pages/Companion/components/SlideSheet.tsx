@@ -9,14 +9,16 @@ import type { Store } from '../lib/fm1Pages'
 import { SamplesTab } from '../tabs/SamplesTab'
 import { SeqTab } from '../tabs/SeqTab'
 import { SoundTab } from '../tabs/SoundTab'
+import { TapeTab } from '../tabs/TapeTab'
 import { VaultTab } from '../tabs/VaultTab'
 
-export type SheetId = 'seq' | 'smp' | 'vault' | 'expand' | null
+export type SheetId = 'seq' | 'smp' | 'vault' | 'tape' | 'expand' | null
 
 const TITLES: Record<Exclude<SheetId, null>, string> = {
   seq: 'SEQ & AUTOMATION',
   smp: 'SAMPLE STUDIO (USR1–USR4)',
   vault: 'VAULT & FM-1 SECTIONS (A–D)',
+  tape: 'OP-1 4-TRACK TAPE & VINYL DECK',
   expand: 'EXPAND ALL — SOUNDS, FX & SETTINGS',
 }
 
@@ -67,6 +69,7 @@ export function SlideSheet({
               {sheet === 'seq' && <SeqTab store={store} />}
               {sheet === 'smp' && <SamplesTab store={store} />}
               {sheet === 'vault' && <VaultTab store={store} />}
+              {sheet === 'tape' && <TapeTab store={store} />}
               {sheet === 'expand' && <SoundTab store={store} />}
             </div>
           </div>

@@ -637,6 +637,41 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
         up_ui(slot - 1u, ui.uslot);
         return;
     }
+    if (pg->graph == GR_TAPE) {                           /* PersianBox 1.1.0: OP-1 4-track flash tape */
+        if (slot == 0u) {
+            tape.sel = (uint8_t)clamp((int32_t)tape.sel + steps, 0, 3);
+            tape.overwrite_arm = 0;
+        } else if (slot == 1u) {
+            tape.lofi = (uint8_t)(steps > 0 ? 1 : 0);
+        } else if (slot == 2u) {
+            if (steps > 0) {
+                if (!tape_request_bounce(tape.sel))
+                    ui_message("PRESS AGAIN: OVERWRITE USR");
+                else {
+                    char b[16] = "BOUNCING USR1";
+                    b[12] = (char)('1' + tape.sel);
+                    ui_message(b);
+                }
+            } else if (steps < 0) {
+                if (ui.arm != 0xE9u) {
+                    ui.arm = 0xE9u;
+                    ui.arm_t = 90;
+                    ui_message("TURN AGAIN: CLEAR TAPE");
+                } else {
+                    ui.arm = 0;
+                    tape.erase_req = (uint8_t)(tape.sel + 1u);
+                    ui_message("ERASING TAPE...");
+                }
+            }
+        } else {
+            int32_t m = (tape.half ? 1 : 0) | (tape.rev ? 2 : 0);
+            m = (m + (steps > 0 ? 1 : -1) + 4) & 3;
+            tape.half = (uint8_t)(m & 1);
+            tape.rev = (uint8_t)((m >> 1) & 1);
+        }
+        ui.force = 1;
+        return;
+    }
     if (pg->graph == GR_SLOTS && slot == 1u) {           /* 2.6: KNOB 2 ERASE, a GO button (the slot KNOB 1 picks) */
         if (steps <= 0)
             return;
@@ -1196,6 +1231,22 @@ UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
     uint32_t rec_down = (fm1_in.buttons & rb) != 0u, save_down = (fm1_in.buttons & sb) != 0u;
     if (on_song_page())
         rec_down = 0, pressed &= ~rb;                     /* (the song page: REC stores a section) */
+    if (!ui.menu && (fm1_in.buttons & sb) && (pressed & rb)) {   /* PersianBox 1.1.0: Hold SAVE + REC opens TAPE */
+        uint32_t pi;
+        for (pi = 0; pi < NPAGES; pi++)
+            if (PAGES[pi].graph == GR_TAPE) {
+                ui.page = (uint8_t)pi;
+                ui.home = 0;
+                ui.force = 1;
+                if (tape.seen_gen != smp_user_gen)
+                    tape_scan();
+                ui_message("OP-1 4-TRACK TAPE");
+                break;
+            }
+        rec_on = 0;
+        eaten = 1;
+        return;
+    }
     /* REC */
     if (pressed & rb) {
         eaten = (uint8_t)ft_owns_press();                 /* (the press closed a free take: seq.c) */
@@ -1434,6 +1485,11 @@ UI_SMALL static void ui_input(void)
         b = panel_btn_of(id);
         switch (b) {
         case B_PLAY:
+            if (!ui.home && cur_page()->graph == GR_TAPE) {
+                tape_toggle_play();
+                ui.force = 1;
+                break;
+            }
 #if FELUCCA_ARRANGER
             if (!song.playing && arrangement_enabled && !arr_valid(&arrangement, arrangement_ready())) {
                 ui_message("EMPTY SECTION: REC");
@@ -1463,6 +1519,27 @@ UI_SMALL static void ui_input(void)
         default:
             break;
         }
+    }
+    if (tape.msg_done) {
+        uint8_t m = tape.msg_done;
+        tape.msg_done = 0;
+        if (m >= 1u && m <= 4u) {
+            char b[16] = "SAVED TO USR1";
+            b[12] = (char)('0' + m);
+            ui_message(b);
+        } else if (m == 6u) {
+            ui_message("TAPE CLEARED");
+        } else {
+            ui_message("TAPE ERR");
+        }
+        ui.force = 1;
+    }
+    if (!ui.home && cur_page()->graph == GR_TAPE && notes) {
+        for (k = 0; k < 4u; k++)
+            if (notes & (1u << key_of_white(k))) {
+                tape.mute ^= (uint8_t)(1u << k);
+                ui.force = 1;
+            }
     }
     if (song.seq_mode && cur_page()->scope == SC_STEP && !ui.sheet)
         seq_entry(notes);                                 /* (and the MIDI keyboard's: midi_entry) */
@@ -1526,7 +1603,7 @@ UI_SMALL static void ui_input(void)
         if ((s = panel_enc(EN_K1 + k)) == 0)
             continue;
         if (ui.home || pg->scope == SC_STEP || pg->scope == SC_TRK || page_desc(pg, k, &hv) ||
-            (pg->graph == GR_USER && k == 0u)) {     /* (not an empty column, nor "DRUM TRACK") */
+            (pg->graph == GR_USER && k == 0u) || pg->graph == GR_TAPE) {     /* (not an empty column, nor "DRUM TRACK") */
             ui.hot_col = (uint8_t)k;
             ui.hot_t = 40;
         }

@@ -199,6 +199,24 @@ static uint32_t fl_jedec_ram(void) { return 0x856014u; }
 #define FL_FAR(f) f
 static void fl_plain_window_init(void) {}
 #include "../src/project.c"
+static int fl_erase4k_quiet(uint32_t off, uint32_t *took)
+{
+    if (took) *took = 0;
+    if (off + 0x1000u > sizeof emu_fl || (off & 0xFFFu)) return -8;
+    memset(emu_fl + off, 0xFF, 0x1000u);
+    emu_fl_dirty = 1;
+    return 0;
+}
+static int fl_write(uint32_t off, const void *src, uint32_t n)
+{
+    uint32_t i;
+    const uint8_t *s = src;
+    if (off + n > sizeof emu_fl) return -8;
+    for (i = 0; i < n; i++) emu_fl[off + i] &= s[i];
+    emu_fl_dirty = 1;
+    return 0;
+}
+#include "../src/tape_flash.c"
 #if FELUCCA_TRAINER
 #include "../src/trainer.c"             /* the lessons: the coach over the UI (felucca.c's) */
 #endif

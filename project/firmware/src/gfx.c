@@ -315,6 +315,86 @@ static void cv_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
     }
 }
 
+/* PersianBox 1.1.0: pure-integer OP-1 vector primitives (zero float, 0 B RAM) */
+static const int16_t CV_SIN64[64] = {
+        0,  1606,  3196,  4756,  6270,  7723,  9102, 10394,
+    11585, 12665, 13623, 14449, 15137, 15679, 16069, 16305,
+    16384, 16305, 16069, 15679, 15137, 14449, 13623, 12665,
+    11585, 10394,  9102,  7723,  6270,  4756,  3196,  1606,
+        0, -1606, -3196, -4756, -6270, -7723, -9102,-10394,
+   -11585,-12665,-13623,-14449,-15137,-15679,-16069,-16305,
+   -16384,-16305,-16069,-15679,-15137,-14449,-13623,-12665,
+   -11585,-10394, -9102, -7723, -6270, -4756, -3196, -1606,
+};
+static inline int32_t cv_sin64(int32_t i) { return (int32_t)CV_SIN64[(uint32_t)i & 63u]; }
+static inline int32_t cv_cos64(int32_t i) { return (int32_t)CV_SIN64[((uint32_t)i + 16u) & 63u]; }
+static inline int32_t cv_sindeg(int32_t deg)
+{
+    int32_t idx = ((deg % 360) + 360) % 360;
+    return (int32_t)CV_SIN64[(uint32_t)(idx * 64 / 360) & 63u];
+}
+static inline int32_t cv_cosdeg(int32_t deg) { return cv_sindeg(deg + 90); }
+
+static void cv_circle(int32_t cx, int32_t cy, int32_t r, uint16_t c)
+{
+    int32_t x = r, y = 0, err = 1 - r;
+    if (r <= 0) {
+        cv_pset(cx, cy, c);
+        return;
+    }
+    while (x >= y) {
+        cv_pset(cx + x, cy + y, c);
+        cv_pset(cx + y, cy + x, c);
+        cv_pset(cx - y, cy + x, c);
+        cv_pset(cx - x, cy + y, c);
+        cv_pset(cx - x, cy - y, c);
+        cv_pset(cx - y, cy - x, c);
+        cv_pset(cx + y, cy - x, c);
+        cv_pset(cx + x, cy - y, c);
+        y++;
+        if (err < 0)
+            err += 2 * y + 1;
+        else {
+            x--;
+            err += 2 * (y - x + 1);
+        }
+    }
+}
+
+static void cv_disk(int32_t cx, int32_t cy, int32_t r, uint16_t c)
+{
+    int32_t dy;
+    if (r <= 0) {
+        cv_pset(cx, cy, c);
+        return;
+    }
+    for (dy = -r; dy <= r; dy++) {
+        int32_t dx = r;
+        while (dx > 0 && dx * dx + dy * dy > r * r)
+            dx--;
+        cv_rect(cx - dx, cy + dy, dx * 2 + 1, 1, c);
+    }
+}
+
+static void cv_arc(int32_t cx, int32_t cy, int32_t r, int32_t a0, int32_t a1, uint16_t c)
+{
+    int32_t a, px = 0, py = 0, first = 1;
+    if (r <= 0 || a1 < a0)
+        return;
+    for (a = a0; ; a += 8) {
+        int32_t deg = a > a1 ? a1 : a;
+        int32_t x = cx + ((r * cv_cosdeg(deg) + 8192) >> 14);
+        int32_t y = cy + ((r * cv_sindeg(deg) + 8192) >> 14);
+        if (!first)
+            cv_line(px, py, x, y, c);
+        first = 0;
+        px = x;
+        py = y;
+        if (deg >= a1)
+            break;
+    }
+}
+
 /* (1.1.0) a rule across: in SYNTHWAVE a neon line (magenta) with a faint glow row each side; otherwise as before */
 static void cv_rule(int32_t x, int32_t y, int32_t w, uint16_t c)
 {

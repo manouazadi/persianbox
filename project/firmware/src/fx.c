@@ -1195,6 +1195,8 @@ static void texture_mix(int32_t *l, int32_t *r, uint32_t n)
         texture_reset(src);                             /* faded out: the new source from rest */
 }
 
+#include "tape.c"
+
 /* noinline: the mix stays a function of its own, out of the ISR (SLOOP 2.0; tests/target_budget.py counts the ISR's
  * loops apart): with the FX target's second bus, the effects it calls are called twice, so it became small enough
  * for the compiler to inline it into fm1_alnk0_irq */
@@ -1265,6 +1267,7 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)
         }
         dust_process(mix_l, mix_r, n);
     }
+    tape_mix(mix_l, mix_r, n);
     djf_process(mix_l, mix_r, n);
     m1 = (int32_t)song.master_q12;
     m0 = master_cur < 0 ? m1 : master_cur;

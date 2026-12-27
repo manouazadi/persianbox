@@ -17,6 +17,7 @@ import {
   reqInflect,
   reqLockSetSlide,
   reqLockSlide,
+  reqTape,
   resample,
   SMP,
 } from '../../Editor/lib/proto'
@@ -602,6 +603,33 @@ export class CompanionDevice {
     onProgress?.(null)
     return { bytes: data.length, zones: 1 }
   }
+
+  public async sendTapeOp(op: number, val = 0): Promise<Fm1TapeStatus> {
+    if (!this.link) throw new Error('Not connected to FM-1')
+    const raw = await this.link.request(reqTape(op, val), { timeout: 2500 })
+    const p = parse[CMD.TAPE](raw) as Fm1TapeStatus
+    return {
+      play: Boolean(p.play),
+      mute: p.mute ?? 0,
+      half: Boolean(p.half),
+      rev: Boolean(p.rev),
+      lofi: Boolean(p.lofi),
+      has: p.has ?? 0,
+      isTape: p.isTape ?? 0,
+      sel: p.sel ?? 0,
+    }
+  }
+}
+
+export interface Fm1TapeStatus {
+  play: boolean
+  mute: number
+  half: boolean
+  rev: boolean
+  lofi: boolean
+  has: number
+  isTape: number
+  sel: number
 }
 
 export const companionDevice = new CompanionDevice()
