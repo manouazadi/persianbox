@@ -9,6 +9,7 @@ import {
   CMD,
   fm1Ports,
   Link,
+  LIVE,
   makeMockDevice,
   normalize,
   parse,
@@ -528,6 +529,14 @@ export class CompanionDevice {
     const demMode: 0 | 1 | 2 = dem === undefined ? 2 : dem ? 1 : 0
     await this.link.request(reqInflect(track, cents, demMode), {
       key: `inf-${track}`,
+      quiet: true,
+    })
+  }
+
+  public async sendLiveFx(fxIdx: number, down: boolean): Promise<void> {
+    if (!this.link) return
+    await this.link.request(req.live(LIVE.FX, fxIdx, down ? 1 : 0), {
+      key: `fx-${fxIdx}`,
       quiet: true,
     })
   }

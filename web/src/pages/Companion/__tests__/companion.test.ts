@@ -10,6 +10,7 @@ import {
   reqLockSlide,
   unframe,
 } from '../../Editor/lib/proto'
+import { FM1_FAMILIES, FM1_FAMILY_ORDER } from '../lib/fm1Pages'
 import {
   BUILTIN_SEQUENCES,
   EAST_PRESETS,
@@ -36,6 +37,7 @@ import {
   shiftSteps,
   transposeTrack,
 } from '../lib/seqTools'
+import { PALETTES } from '../lib/themes'
 import { MAX_LOCKS, P } from '../lib/types'
 import {
   exportProjectMidi,
@@ -205,5 +207,40 @@ describe('PersianBox 1.0.3 proto.ts helpers', () => {
     expect(
       unframe([0xf0, 0x7d, 0x46, 0x4c, CMD.INFLECT, 1, 14, 1, 0xf7])?.cmd,
     ).toBe(CMD.INFLECT)
+  })
+})
+
+describe('PersianBox Neo-OLED fm1Pages.ts & themes.ts', () => {
+  it('defines all 8 FM-1 families with 4 K1–K4 dials per page and context-linked decks', () => {
+    expect(FM1_FAMILY_ORDER).toHaveLength(8)
+    expect(FM1_FAMILIES.SEQ.defaultDeck).toBe('STEPS')
+    expect(FM1_FAMILIES.TRK.defaultDeck).toBe('TRACKS')
+    expect(FM1_FAMILIES.SEL.defaultDeck).toBe('KEYS')
+    expect(FM1_FAMILIES.FX.defaultDeck).toBe('FX')
+
+    for (const id of FM1_FAMILY_ORDER) {
+      const fam = FM1_FAMILIES[id]
+      expect(fam.pages.length).toBeGreaterThanOrEqual(1)
+      for (const pg of fam.pages) {
+        expect(pg.knobs).toHaveLength(4)
+        for (const k of pg.knobs) {
+          expect(k.max).toBeGreaterThanOrEqual(k.min)
+          expect(k.defaultVal).toBeGreaterThanOrEqual(k.min)
+          expect(k.defaultVal).toBeLessThanOrEqual(k.max)
+        }
+      }
+    }
+  })
+
+  it('uses pure #000000 AMOLED black across all 4 Persian palettes with K1–K4 tokens', () => {
+    expect(PALETTES).toHaveLength(4)
+    for (const pal of PALETTES) {
+      expect(pal.vars['--pb-bg']).toBe('#000000')
+      expect(pal.vars['--pb-theme-bar']).toBe('#000000')
+      expect(pal.vars['--pb-k1']).toBeTruthy()
+      expect(pal.vars['--pb-k2']).toBeTruthy()
+      expect(pal.vars['--pb-k3']).toBeTruthy()
+      expect(pal.vars['--pb-k4']).toBeTruthy()
+    }
   })
 })

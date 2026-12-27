@@ -120,7 +120,7 @@ def app_files(out, version, fw_name, more=()):
         shutil.copy(HERE / f, app / f)
     manifest = {
         "name": "PersianBox Studio", "short_name": "PersianBox", "id": "companion/", "start_url": "companion/", "scope": "./",
-        "display": "standalone", "background_color": "#0B1226", "theme_color": "#0B1226",
+        "display": "standalone", "background_color": "#000000", "theme_color": "#000000",
         "description": "PersianBox Studio for the M-VAVE FM-1: mobile companion, 76 scales, sample studio, offline vault, editor and installer",
         "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                   {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
