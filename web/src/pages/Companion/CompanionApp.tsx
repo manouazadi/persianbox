@@ -271,19 +271,6 @@ export function CompanionApp() {
 
         <button
           type="button"
-          className="neo-pill is-tape"
-          onClick={() => {
-            triggerHaptic(5)
-            setSheet('tape')
-          }}
-          title="Open OP-1 4-Track Tape & Vinyl Deck"
-          aria-label="Open tape deck"
-        >
-          TAPE
-        </button>
-
-        <button
-          type="button"
           className={`neo-pill ${stageLocked ? 'is-lock' : ''}`}
           onClick={() => {
             triggerHaptic(8)

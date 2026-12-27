@@ -25,7 +25,11 @@ const COL_VARS = [
   'var(--pb-k4)',
 ] as const
 
-function pickScene(page: Fm1PageSpec): Op1Scene {
+function pickScene(
+  page: Fm1PageSpec,
+  isDrum: boolean,
+  trackName: string,
+): Op1Scene {
   const title = page.title.toUpperCase()
   if (title.includes('FILTER') || title.includes('INSERT')) return 'dome'
   if (
@@ -35,8 +39,19 @@ function pickScene(page: Fm1PageSpec): Op1Scene {
   ) {
     return 'fx'
   }
-  if (title.includes('EDIT')) return 'inst'
-  if (title.includes('GLOBAL') || title.includes('SAVE')) return 'sky'
+  if (title.includes('EDIT')) {
+    if (isDrum || /TOMBAK|DAF|DRUM|PERC|DARBUKA|RIQ/i.test(trackName)) {
+      return 'steps'
+    }
+    return 'inst'
+  }
+  if (
+    title.includes('GLOBAL') ||
+    title.includes('SYSTEM') ||
+    title.includes('SAVE')
+  ) {
+    return 'sky'
+  }
   if (page.viz === 'adsr') return 'adsr'
   if (page.viz === 'lfo') return 'lfo'
   if (page.viz === 'steps') return 'steps'
@@ -57,7 +72,7 @@ export function OledViewport({
   storeRef.current = store
   const t = store.selectedTrack
   const curScale = MAQAM_SCALES[t.scale] || MAQAM_SCALES[0]
-  const scene = pickScene(page)
+  const scene = pickScene(page, t.isDrum, t.name)
 
   useEffect(() => {
     const cvs = cvsRef.current

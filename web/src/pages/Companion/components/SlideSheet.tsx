@@ -50,30 +50,35 @@ export function SlideSheet({
         if (e.target === dlgRef.current) onClose()
       }}
     >
-      {sheet && (
-        <div className="neo-sheet-inner">
-          <div className="neo-sheet-grab" aria-hidden="true" />
-          <header className="neo-sheet-head neo-mono">
-            <span className="neo-sheet-title">{TITLES[sheet]}</span>
-            <button
-              type="button"
-              className="neo-pill"
-              onClick={onClose}
-              aria-label="Close sheet"
-            >
-              ✕ CLOSE
-            </button>
-          </header>
-          <div className="neo-sheet-body">
-            <div className="pb-content">
-              {sheet === 'seq' && <SeqTab store={store} />}
-              {sheet === 'smp' && <SamplesTab store={store} />}
-              {sheet === 'vault' && <VaultTab store={store} />}
-              {sheet === 'tape' && <TapeTab store={store} />}
-              {sheet === 'expand' && <SoundTab store={store} />}
+      {sheet === 'tape' ? (
+        <div className="neo-sheet-inner is-fullbleed">
+          <TapeTab store={store} onClose={onClose} />
+        </div>
+      ) : (
+        sheet && (
+          <div className="neo-sheet-inner">
+            <div className="neo-sheet-grab" aria-hidden="true" />
+            <header className="neo-sheet-head neo-mono">
+              <span className="neo-sheet-title">{TITLES[sheet]}</span>
+              <button
+                type="button"
+                className="neo-pill"
+                onClick={onClose}
+                aria-label="Close sheet"
+              >
+                ✕ CLOSE
+              </button>
+            </header>
+            <div className="neo-sheet-body">
+              <div className="pb-content">
+                {sheet === 'seq' && <SeqTab store={store} />}
+                {sheet === 'smp' && <SamplesTab store={store} />}
+                {sheet === 'vault' && <VaultTab store={store} />}
+                {sheet === 'expand' && <SoundTab store={store} />}
+              </div>
             </div>
           </div>
-        </div>
+        )
       )}
     </dialog>
   )

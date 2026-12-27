@@ -233,15 +233,16 @@ UI_SMALL static void draw_column(uint32_t c, const char *label, const char *val,
     cv_text(l[0] ? LABEL_X : 0, 0, &FONT_S, l, C_GRAY);
     x = cv_text(0, Y_VALUE - Y_LABEL, &FONT_S, v, vc);
     cv_text(x + 3, Y_VALUE - Y_LABEL, &FONT_S, u, C_DIM);
-    if (ratio >= 0) {                                   /* OP-1 thin track + 220° 4-color arc dial */
+    if (ratio >= 0) {                                   /* OP-1 thin track + 180° semicircle arc dial */
         int32_t gy = Y_GAUGE - Y_LABEL;
         uint16_t ac = vc == C_DIM ? C_DIM : UI_COL[c & 3u];
         uint16_t ad = vc == C_DIM ? C_LINE : UI_DIM[c & 3u];
+        gw = 30;
         fx = ratio * gw / 1000;
         cv_rect(0, gy + 1, gw, 1, C_LINE);
         cv_rect(0, gy, fx, 2, ac);
         cv_rect(fx, gy - 1, 1, 4, vc == C_DIM ? C_HI : vc);
-        op1_draw_arc_col(46, gy - 1, 5, ratio, ac, ad);
+        op1_draw_arc_col(44, gy + 3, 7, ratio, ac, ad);
     }
     cv_blit(c * 60u + 4u, Y_LABEL);
 }

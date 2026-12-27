@@ -59,26 +59,26 @@ typedef struct {
     uint16_t trk[4], trk2[4], g[4];
 } rich_pal_t;
 static const rich_pal_t PERS_RICH[PAL_PERS_N] = {
-    /* ISFAHAN: Deep Lapis, Firoozeh Turquoise, Pomegranate Crimson, Saffron Gold, Jade Emerald */
-    {RGB(9, 20, 43), RGB(245, 196, 67),
+    /* ISFAHAN: OP-1 Pure Black, Firoozeh Turquoise, Pomegranate Crimson, Saffron Gold, Jade Emerald */
+    {RGB(0, 0, 0), RGB(245, 196, 67),
      {RGB(20, 200, 200), RGB(230, 57, 86), RGB(245, 196, 67), RGB(40, 199, 123)},
      {RGB(92, 224, 232), RGB(248, 118, 142), RGB(255, 224, 128), RGB(112, 226, 174)},
-     {RGB(20, 38, 72), RGB(38, 64, 106), RGB(118, 152, 186), RGB(220, 228, 232)}},
-    /* SHIRAZ: Deep Wine, Gol-e Mohammadi Rose, Saffron Gold, Pistachio Jade, Lapis Azure */
-    {RGB(26, 9, 24), RGB(244, 190, 59),
+     {RGB(20, 32, 48), RGB(44, 62, 86), RGB(128, 158, 188), RGB(230, 236, 242)}},
+    /* SHIRAZ: OP-1 Pure Black, Gol-e Mohammadi Rose, Saffron Gold, Pistachio Jade, Lapis Azure */
+    {RGB(0, 0, 0), RGB(244, 190, 59),
      {RGB(232, 93, 138), RGB(244, 190, 59), RGB(62, 194, 148), RGB(72, 148, 238)},
      {RGB(248, 154, 186), RGB(255, 218, 120), RGB(128, 224, 188), RGB(144, 192, 252)},
-     {RGB(46, 18, 42), RGB(80, 36, 70), RGB(166, 118, 150), RGB(236, 212, 222)}},
-    /* PERSEPOLIS: Obsidian Stone, Achaemenid Terracotta, Turquoise Inlay, Burnished Gold, Warm Ivory */
-    {RGB(22, 16, 12), RGB(240, 184, 56),
+     {RGB(34, 18, 32), RGB(70, 38, 66), RGB(166, 118, 150), RGB(236, 212, 222)}},
+    /* PERSEPOLIS: OP-1 Pure Black, Achaemenid Terracotta, Turquoise Inlay, Burnished Gold, Warm Ivory */
+    {RGB(0, 0, 0), RGB(240, 184, 56),
      {RGB(232, 120, 64), RGB(32, 190, 188), RGB(240, 184, 56), RGB(226, 206, 174)},
      {RGB(248, 166, 114), RGB(108, 222, 218), RGB(255, 216, 118), RGB(248, 238, 220)},
-     {RGB(42, 30, 22), RGB(76, 54, 40), RGB(162, 128, 102), RGB(238, 218, 192)}},
-    /* SAFAVID: Deep Forest, Shah Abbasi Emerald, Ruby Crimson, Illuminated Gold, Cobalt */
-    {RGB(8, 28, 22), RGB(245, 204, 76),
+     {RGB(32, 24, 18), RGB(68, 50, 36), RGB(162, 128, 102), RGB(238, 218, 192)}},
+    /* SAFAVID: OP-1 Pure Black, Shah Abbasi Emerald, Ruby Crimson, Illuminated Gold, Cobalt */
+    {RGB(0, 0, 0), RGB(245, 204, 76),
      {RGB(34, 201, 132), RGB(228, 62, 92), RGB(245, 204, 76), RGB(64, 142, 238)},
      {RGB(108, 228, 178), RGB(248, 128, 150), RGB(255, 228, 136), RGB(138, 188, 252)},
-     {RGB(16, 48, 38), RGB(32, 78, 62), RGB(118, 168, 146), RGB(218, 236, 222)}},
+     {RGB(16, 36, 30), RGB(34, 68, 56), RGB(118, 168, 146), RGB(218, 236, 222)}},
 };
 static const uint16_t SYNTH_BG = RGB(16, 4, 40);
 #define SYNTH_HI RGB(128, 252, 255)
